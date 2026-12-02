@@ -398,7 +398,10 @@ it isn't in the book yet.
 - **Geocoding is server-side and free:** the US Census geocoder, called from the `geocode-run`
   Edge Function that `pg_cron` starts every 10 minutes when something is waiting. Server-side
   so every path that writes an address (typing, import, a script) is covered. Census results
-  may be stored; Google's may not (below).
+  may be stored; Google's may not (below). Census has no record of some newer streets, so a
+  miss falls back to OpenStreetMap's Nominatim, one address a minute, asked from the database
+  by `geocode_osm_tick()` (`db/20261202_geocode_osm_fallback.sql`): Nominatim refuses the Edge
+  Function's servers. Only a building-level OSM match makes a pin.
 - **A visit is its own activity type**, separate from calls and emails, so "visits this week"
   can be counted later without guessing. Ties into "a note is not a call" above.
 
