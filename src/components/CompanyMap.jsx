@@ -95,6 +95,9 @@ function PinMap({ points, colorOf, onViewContact }) {
     });
     m.touchZoomRotate.disableRotation();
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+    // Fullscreen: the browser's own where it can, a viewport-filling fallback where it can't
+    // (iPhone Safari). MapLibre lifts cooperativeGestures while fullscreen, so plain scroll/pinch zooms.
+    m.addControl(new maplibregl.FullscreenControl({ container: el.current }), 'top-right');
     // The compact attribution opens expanded on wide screens; start it folded to its (i).
     m.once('load', () => el.current?.querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show'));
 

@@ -1996,6 +1996,34 @@ input::placeholder { color: var(--text-muted); }
     color: white;
     font-size: var(--text-2xs);
 }
+/* My Activity strip at the top of the Dashboard: three stat tiles side by side. */
+.dash-activity { padding: 1rem 1.25rem; }
+.dash-activity-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    margin-top: 0.5rem;
+}
+.dash-activity-stat { padding: 0 1rem; border-left: 1px solid var(--border); }
+.dash-activity-stat:first-child { padding-left: 0; border-left: none; }
+.dash-activity-label {
+    font-size: var(--text-2xs);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--text-muted);
+    font-family: var(--mono);
+}
+.dash-activity-num {
+    font-size: var(--text-xl);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.5px;
+    color: var(--accent);
+    margin-top: 0.2rem;
+    font-variant-numeric: tabular-nums;
+}
+.dash-activity-sub { font-size: var(--text-xs); color: var(--text-muted); margin-top: 0.15rem; }
+@media (max-width: 480px) { .dash-activity-stat { padding: 0 0.6rem; } }
 .outreach-blurb { font-size: var(--text-xs); color: var(--text-muted); margin-bottom: 0.75rem; }
 .outreach-muted { font-size: var(--text-sm); color: var(--text-muted); }
 .outreach-error { font-size: var(--text-sm); color: #f87171; }
@@ -2077,6 +2105,11 @@ input::placeholder { color: var(--text-muted); }
     position: relative;
     z-index: 0;
 }
+/* Fullscreen (MapLibre's control): native fullscreen, or its CSS fallback where the browser
+   has no element fullscreen (iPhone Safari). Square edges, and above the app's overlays. */
+.company-map:fullscreen,
+.company-map.maplibregl-pseudo-fullscreen { border: none; border-radius: 0; }
+.company-map.maplibregl-pseudo-fullscreen { z-index: 99999; }
 .company-map-empty {
     position: absolute;
     left: 50%;
