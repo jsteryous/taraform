@@ -88,11 +88,6 @@ export default function Dashboard({ onClose, onViewContact }) {
     borderRadius: '10px', padding: '1.25rem',
   };
   const bigNum = { fontSize: '2rem', fontWeight: 800, lineHeight: 1, letterSpacing: '-0.5px' };
-  const cardLabel = {
-    fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase',
-    letterSpacing: '0.6px', color: 'var(--text-muted)', fontFamily: 'var(--mono)',
-    marginBottom: '0.5rem',
-  };
   const sectionTitle = {
     fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase',
     letterSpacing: '0.6px', color: 'var(--text-muted)', fontFamily: 'var(--mono)',
@@ -110,7 +105,31 @@ export default function Dashboard({ onClose, onViewContact }) {
         <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{user?.email}</span>
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+
+        {/* ── My activity (notes I logged) — first thing on the page ── */}
+        <div className="dash-card dash-activity">
+          <div className="dash-section-title">My Activity — Notes Logged</div>
+          {noteLoading && <div className="outreach-muted">Loading…</div>}
+          {noteError && <div className="outreach-error">Failed to load activity: {noteError}</div>}
+          {!noteLoading && noteStats && (
+            <div className="dash-activity-grid">
+              {[
+                { key: 'today', label: 'Today' },
+                { key: 'week',  label: '7 Days' },
+                { key: 'month', label: '30 Days' },
+              ].map(({ key, label }) => (
+                <div key={key} className="dash-activity-stat">
+                  <div className="dash-activity-label">{label}</div>
+                  <div className="dash-activity-num">{noteStats[key].notes}</div>
+                  <div className="dash-activity-sub">
+                    {noteStats[key].contacts} {noteStats[key].contacts !== 1 ? cfg.terminology.contacts.toLowerCase() : cfg.terminology.contact.toLowerCase()}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
 
         {/* ── My follow-ups due ── */}
         <div style={card}>
@@ -193,37 +212,6 @@ export default function Dashboard({ onClose, onViewContact }) {
             <CompanyMap clientId={currentClientId} statuses={cfg.statuses} onViewContact={onViewContact} />
           </Suspense>
         )}
-
-        {/* ── My activity (notes I logged) ── */}
-        <div style={card}>
-          <div style={sectionTitle}>My Activity — Notes Logged</div>
-
-          {noteLoading && (
-            <div style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>Loading…</div>
-          )}
-
-          {noteError && (
-            <div style={{ color: '#f87171', fontSize: '0.875rem' }}>Failed to load activity: {noteError}</div>
-          )}
-
-          {!noteLoading && noteStats && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.75rem' }}>
-              {[
-                { key: 'today', label: 'Today' },
-                { key: 'week',  label: '7 Days' },
-                { key: 'month', label: '30 Days' },
-              ].map(({ key, label }) => (
-                <div key={key}>
-                  <div style={{ ...cardLabel, marginBottom: '0.3rem' }}>{label}</div>
-                  <div style={{ ...bigNum, color: 'var(--accent)' }}>{noteStats[key].notes}</div>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
-                    {noteStats[key].contacts} {noteStats[key].contacts !== 1 ? cfg.terminology.contacts.toLowerCase() : cfg.terminology.contact.toLowerCase()}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
 
       </div>
     </div>
