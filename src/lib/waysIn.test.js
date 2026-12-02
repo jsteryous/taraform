@@ -37,8 +37,8 @@ describe('whoLabel / knowsPhrase', () => {
   });
 
   it('conjugates for you and for a teammate', () => {
-    expect(knowsPhrase('You', 'know_well', 'them')).toBe('You know them well');
-    expect(knowsPhrase('kim', 'know_well', 'them')).toBe('kim knows them well');
+    expect(knowsPhrase('You', 'know_well', 'them')).toBe('You know them');
+    expect(knowsPhrase('kim', 'know_well', 'them')).toBe('kim knows them');
     expect(knowsPhrase('You', 'met', 'Pat')).toBe('You have met Pat');
     expect(knowsPhrase('kim', 'met', 'Pat')).toBe('kim has met Pat');
   });
@@ -66,7 +66,7 @@ describe('listLevel', () => {
     expect(listLevel(undefined, ME)).toBeNull();
   });
   it('labels levels the way the contact page does', () => {
-    expect(levelLabel('know_well')).toBe('Know well');
+    expect(levelLabel('know_well')).toBe('Know');
     expect(levelLabel(null)).toBe("Haven't met");
   });
 });
@@ -74,7 +74,7 @@ describe('listLevel', () => {
 describe('describeWaysIn', () => {
   it('warm, you: call them yourself', () => {
     const d = describeWaysIn(w({ warmth: 'warm', familiarity: [{ user_id: ME, level: 'know_well' }] }), ctx);
-    expect(d).toEqual({ headline: 'Call them yourself.', detail: 'You know them well.' });
+    expect(d).toEqual({ headline: 'Call them yourself.', detail: 'You know them.' });
   });
 
   it('warm, a teammate: ask them', () => {
@@ -92,7 +92,7 @@ describe('describeWaysIn', () => {
     const d = describeWaysIn(w({ warmth: 'intro', connections: [
       { id: 1, contact_id: 7, first_name: 'Pat', last_name: 'Two', description: 'college', known_by: [{ user_id: ME, level: 'know_well' }] },
     ] }), ctx);
-    expect(d).toEqual({ headline: 'Best way in: ask Pat Two.', detail: 'You know Pat Two well. How they know each other: college.' });
+    expect(d).toEqual({ headline: 'Best way in: ask Pat Two.', detail: 'You know Pat Two. How they know each other: college.' });
   });
 
   it('intro through a teammate, flagged when not confirmed', () => {
@@ -130,7 +130,7 @@ describe('describeWaysIn', () => {
       { id: 1, name: 'Glen Club', kind: 'club', teammates: [], known_contacts: [
         { contact_id: 9, first_name: 'Lee', last_name: 'Ray', known_by: [{ user_id: KIM, level: 'know_well' }] }] },
     ] }), ctx);
-    expect(d).toEqual({ headline: 'Excuse to reach out: Lee Ray is in Glen Club too.', detail: 'kim knows Lee Ray well.' });
+    expect(d).toEqual({ headline: 'Excuse to reach out: Lee Ray is in Glen Club too.', detail: 'kim knows Lee Ray.' });
   });
 
   it('cold', () => {

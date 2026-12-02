@@ -30,7 +30,7 @@ describe('planOutreach: introductions', () => {
       connections: [{ aId: 1, bId: 2, description: 'Golf buddies', referredBy: null, unsure: false }],
     }, { me: ME, now: NOW });
     expect(intros.map(i => [i.targetId, i.helperId, i.how])).toEqual([[2, 1, 'connection']]);
-    expect(introLine(intros[0], base, ctx)).toBe('Ask Pat Helper. You know Pat Helper well · Golf buddies.');
+    expect(introLine(intros[0], base, ctx)).toBe('Ask Pat Helper. You know Pat Helper · Golf buddies.');
   });
 
   it('skips targets that are not pursued, already known, or reached only through a stranger', () => {
@@ -104,7 +104,7 @@ describe('planOutreach: reasons to reach out', () => {
     }, { me: ME, now: NOW });
     expect(reasons.map(r => reasonLine(r, cs, ctx, NOW))).toEqual([
       "You're both in Rotary.",
-      'In Country Club with Pat Known. You know Pat Known well.',
+      'In Country Club with Pat Known. You know Pat Known.',
     ]);
   });
 
