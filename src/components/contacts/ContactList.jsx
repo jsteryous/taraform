@@ -24,7 +24,7 @@ const COMPANY_OPTIONS = [
 // Connections workspaces only. The team's warmest level (familiarity_level), so a row
 // shown dashed — a teammate knows them, you haven't said — filters by that teammate's.
 const FAMILIARITY_OPTIONS = [
-  { value: 3, label: 'Know well' },
+  { value: 3, label: 'Know' },
   { value: 1, label: 'Met' },
   { value: 0, label: 'Haven’t met' },
 ];

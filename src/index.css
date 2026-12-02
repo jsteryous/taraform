@@ -1793,7 +1793,7 @@ input::placeholder { color: var(--text-muted); }
 }
 .ways-headline { font-size: var(--text-md); font-weight: 600; color: var(--text); line-height: 1.4; }
 .ways-detail { font-size: var(--text-base); color: var(--text-muted); margin-top: 0.25rem; line-height: 1.4; }
-.ways-levels { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.ways-levels { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
 .ways-level {
     background: var(--surface);
     color: var(--text-muted);

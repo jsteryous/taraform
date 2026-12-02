@@ -110,18 +110,139 @@ function sameStreetAddress(a, b) {
 
 const phoneKeys = phones => (phones || []).map(p => normalizePhone(String(p))).filter(d => d.length === 10);
 
+// ── People's names ──────────────────────────────────────────────────────────────────
+//
+// "Matt Hollis" typed against a saved "Matthew Hollis" is the same person to anyone
+// reading the list, and an exact-match rule waved it straight through (2026-12-02). So a
+// person's name is compared loosely: surname without punctuation or credentials, first
+// name allowing short forms, common nicknames and a bare initial.
+
+// Credentials and generational suffixes people type after a surname ("Carver CCIM").
+const NAME_SUFFIXES = new Set([
+  'jr', 'sr', 'ii', 'iii', 'iv', 'v', 'esq', 'cpa', 'ccim', 'sior', 'cfa', 'cfp', 'pe',
+  'md', 'phd', 'dds', 'dvm', 'jd', 'mba', 'pa', 'aia', 'pmp', 'crpc', 'chfc', 'clu',
+]);
+
+// "de la Croix", "Delacroix" and "De La Croix, Jr." all key to "delacroix".
+export function surnameKey(last) {
+  const words = String(last || '').toLowerCase().replace(/[^a-z\s]+/g, ' ').split(/\s+/).filter(Boolean);
+  while (words.length > 1 && NAME_SUFFIXES.has(words[words.length - 1])) words.pop();
+  return words.join('');
+}
+
+// The longest word of a surname — what the DB probe searches on, so "de la Croix"
+// finds "Delacroix" and "Carver CCIM" finds "Carver"; surnameKey then decides.
+export function surnameProbe(last) {
+  const words = String(last || '').toLowerCase().replace(/[^a-z\s]+/g, ' ').split(/\s+/)
+    .filter(w => w.length >= 2 && !NAME_SUFFIXES.has(w));
+  return words.sort((a, b) => b.length - a.length)[0] || '';
+}
+
+// Nicknames that are not just the start of the formal name (those are caught by the
+// prefix rule: Matt/Matthew, Chris/Christopher, Dan/Daniel). Each group is one name.
+const NICKNAME_GROUPS = [
+  ['william', 'bill', 'billy', 'will', 'willie', 'liam'],
+  ['robert', 'bob', 'bobby', 'rob', 'robbie', 'bert'],
+  ['richard', 'rick', 'ricky', 'rich', 'dick'],
+  ['james', 'jim', 'jimmy', 'jamie'],
+  ['michael', 'mike', 'mikey', 'mick'],
+  ['thomas', 'tom', 'tommy'],
+  ['john', 'jack', 'johnny', 'jon'],
+  ['jonathan', 'jon', 'johnny'],
+  ['joseph', 'joe', 'joey'],
+  ['anthony', 'tony'],
+  ['andrew', 'andy', 'drew'],
+  ['nicholas', 'nick', 'nicky'],
+  ['charles', 'charlie', 'chuck', 'chas'],
+  ['edward', 'ed', 'eddie', 'ted', 'ned'],
+  ['theodore', 'ted', 'teddy', 'theo'],
+  ['henry', 'hank', 'harry'],
+  ['harold', 'hal', 'harry'],
+  ['gerald', 'jerry', 'gerry'],
+  ['lawrence', 'larry'],
+  ['laurence', 'larry'],
+  ['stephen', 'steven', 'steve', 'stevie'],
+  ['gabriel', 'gabe'],
+  ['jacob', 'jake'],
+  ['peter', 'pete'],
+  ['kenneth', 'ken', 'kenny'],
+  ['donald', 'don', 'donnie'],
+  ['ronald', 'ron', 'ronnie'],
+  ['raymond', 'ray'],
+  ['francis', 'frank', 'fran'],
+  ['franklin', 'frank'],
+  ['frederick', 'fred', 'freddie'],
+  ['walter', 'walt', 'wally'],
+  ['leonard', 'leo', 'len', 'lenny'],
+  ['patrick', 'pat', 'paddy'],
+  ['samuel', 'sam', 'sammy'],
+  ['zachary', 'zach', 'zack'],
+  ['elizabeth', 'liz', 'lizzie', 'beth', 'betsy', 'betty', 'eliza'],
+  ['katherine', 'catherine', 'kathryn', 'kate', 'katie', 'kathy', 'cathy', 'kat', 'kay'],
+  ['margaret', 'maggie', 'meg', 'peggy', 'marge', 'margie'],
+  ['rebecca', 'becky', 'becca'],
+  ['jennifer', 'jen', 'jenn', 'jenny'],
+  ['susan', 'sue', 'susie', 'suzy'],
+  ['suzanne', 'sue', 'suzy'],
+  ['deborah', 'debra', 'deb', 'debbie'],
+  ['patricia', 'pat', 'patty', 'trish', 'tricia'],
+  ['abigail', 'abby', 'abbie'],
+  ['victoria', 'vicky', 'tori'],
+  ['christine', 'christina', 'chris', 'tina', 'chrissy'],
+  ['alexandra', 'alex', 'lexi', 'sandra', 'sandy'],
+  ['alexander', 'alex', 'xander', 'sandy'],
+  ['jessica', 'jess', 'jessie'],
+  ['cynthia', 'cindy'],
+  ['dorothy', 'dot', 'dottie'],
+  ['barbara', 'barb', 'barbie'],
+  ['eleanor', 'ellie', 'nora'],
+];
+const NICKNAMES = new Map();
+for (const group of NICKNAME_GROUPS) {
+  for (const n of group) {
+    if (!NICKNAMES.has(n)) NICKNAMES.set(n, new Set());
+    for (const m of group) NICKNAMES.get(n).add(m);
+  }
+}
+
+// The first word of a first name, letters only: "Matthew J." → "matthew", "J.R." → "jr".
+const firstKey = first => (String(first || '').toLowerCase().split(/\s+/)[0] || '').replace(/[^a-z]+/g, '');
+
+// Could these two first names belong to one person? Same name, a bare initial ("J" /
+// "John"), one the start of the other ("Matt" / "Matthew", three letters or more), or
+// known nicknames ("Bill" / "William").
+export function firstNamesCompatible(a, b) {
+  const x = firstKey(a), y = firstKey(b);
+  if (!x || !y) return false;
+  if (x === y) return true;
+  if (x.length === 1 || y.length === 1) return x[0] === y[0];
+  const [short, long] = x.length <= y.length ? [x, y] : [y, x];
+  if (short.length >= 3 && long.startsWith(short)) return true;
+  return !!NICKNAMES.get(x)?.has(y);
+}
+
 // Returns the matching rows, each with `why`: the reasons it matched, for the warning.
-export function findAddDuplicates(contact, existing) {
+// `companyId` is the company the new person is being linked to, if an existing one was
+// picked; rows carry `companyIds` (from fetchDuplicateCandidates) to compare against.
+export function findAddDuplicates(contact, existing, { companyId = null } = {}) {
   const isCompany = contact.kind === 'company';
   const nameKey = isCompany ? companyNameKey(contact.firstName) : '';
+  const lastKey = isCompany ? '' : surnameKey(contact.lastName);
   const phones = phoneKeys(contact.phones);
   const out = [];
   for (const c of existing) {
     if (c.id === contact.id) continue;
     const why = [];
-    if (!isCompany && contact.firstName && contact.lastName &&
-        c.firstName?.toLowerCase() === contact.firstName.toLowerCase() &&
-        c.lastName?.toLowerCase() === contact.lastName.toLowerCase()) why.push('same name');
+    if (!isCompany && c.kind !== 'company') {
+      const sameLast = !!lastKey && surnameKey(c.lastName) === lastKey;
+      const firstOk = firstNamesCompatible(contact.firstName, c.firstName);
+      const exact = sameLast && !!firstKey(contact.firstName) && firstKey(contact.firstName) === firstKey(c.firstName);
+      if (exact) why.push('same name');
+      else if (sameLast && firstOk) why.push('similar name');
+      // Same workplace plus either half of the name: "Jim" (no surname) at Acme,
+      // or a surname with a first name nobody would guess was a nickname.
+      if (companyId && (c.companyIds || []).includes(companyId) && (sameLast || firstOk)) why.push('same company');
+    }
     // A company has one name. Only another company can be its duplicate — a person who
     // happens to share the first name is not.
     if (isCompany && nameKey && c.kind === 'company' && companyNameKey(c.firstName) === nameKey) why.push('same name');
