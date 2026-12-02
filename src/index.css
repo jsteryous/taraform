@@ -26,6 +26,19 @@
     --text-md: 1rem;
     --text-lg: 1.25rem;
     --text-xl: 1.5rem;
+    /* Spacing scale — use these for padding/margin/gap instead of one-off rems */
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-5: 1.25rem;
+    --space-6: 1.5rem;
+    --space-8: 2rem;
+    /* Corner radii */
+    --radius-sm: 4px;
+    --radius: 6px;
+    --radius-lg: 10px;
+    --radius-pill: 999px;
     /* Search input theming */
     --search-bg: rgba(17, 28, 54, 0.85);
     --search-border: rgba(59, 130, 246, 0.45);
@@ -1969,124 +1982,158 @@ input::placeholder { color: var(--text-muted); }
 .finder-btn:hover { color: var(--text); border-color: var(--text-muted); }
 .finder-btn.primary { color: var(--accent); border-color: var(--accent); }
 
-/* Dashboard outreach cards (OutreachCards.jsx) — same look as the Dashboard's inline cards. */
+/* ── Dashboard (Dashboard.jsx, OutreachCards.jsx, VisitDayCard.jsx, CompanyMap.jsx) ──
+   Every card on the page is a .dash-card with a .dash-section-title, rows divided by a top
+   border, all spaced on the --space-* scale. */
+.dash { padding: 0 var(--space-8) var(--space-8); max-width: 960px; }
+.dash-header { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-4) 0 var(--space-6); }
+.dash-back {
+    display: flex; align-items: center; gap: var(--space-1);
+    background: none; border: none; padding: 0; cursor: pointer;
+    color: var(--text-muted); font-size: var(--text-sm); font-family: inherit;
+}
+.dash-back:hover { color: var(--text); }
+.dash-title { margin: 0; font-size: var(--text-md); font-weight: 700; }
+.dash-user { font-size: var(--text-sm); color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-stack { display: flex; flex-direction: column; gap: var(--space-5); }
 .dash-card {
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 1.25rem;
+    border-radius: var(--radius-lg);
+    padding: var(--space-5);
 }
+.dash-card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); }
+.dash-card-head .dash-section-title { margin-bottom: 0; }
 .dash-section-title {
     display: flex;
     align-items: center;
-    gap: 0.4rem;
+    gap: var(--space-2);
     font-size: var(--text-xs);
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.6px;
     color: var(--text-muted);
     font-family: var(--mono);
-    margin-bottom: 0.35rem;
+    margin-bottom: var(--space-2);
+}
+.dash-cta {
+    padding: var(--space-1) var(--space-3); border: none; border-radius: var(--radius);
+    background: var(--accent); color: white; cursor: pointer;
+    font-size: var(--text-xs); font-weight: 600; font-family: inherit; white-space: nowrap;
+}
+.dash-cta:hover { background: var(--accent-hover); }
+/* Big-number stats: My Activity tiles and the follow-up total. */
+.dash-activity-grid { display: grid; grid-template-columns: repeat(3, 1fr); }
+.dash-activity-stat { padding: 0 var(--space-4); border-left: 1px solid var(--border); }
+.dash-activity-stat:first-child { padding-left: 0; border-left: none; }
+.dash-stat-label {
+    font-size: var(--text-2xs); font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.6px; color: var(--text-muted); font-family: var(--mono);
+}
+.dash-stat-num {
+    display: block; margin-top: var(--space-1);
+    font-size: var(--text-xl); font-weight: 800; line-height: 1.1; letter-spacing: -0.5px;
+    color: var(--accent); font-variant-numeric: tabular-nums;
+}
+.dash-stat-num-warn { color: var(--warning); margin-top: 0; }
+.dash-stat-sub { display: block; font-size: var(--text-xs); color: var(--text-muted); margin-top: var(--space-1); }
+@media (max-width: 480px) {
+    /* The app shell already has a side gutter on phones; don't add a second one. */
+    .dash { padding: 0 0 var(--space-6); }
+    .dash-card { padding: var(--space-4); }
+    .dash-activity-stat { padding: 0 var(--space-2); }
+    .dash-user { display: none; }
+}
+/* Follow-ups table. */
+.dash-fu-total { margin-bottom: var(--space-4); }
+.dash-fu-row {
+    display: grid; grid-template-columns: 2fr 1fr 1fr; align-items: center; gap: var(--space-2);
+    padding: var(--space-2) 0; border-top: 1px solid var(--border);
+}
+.dash-fu-row > :last-child { text-align: right; }
+.dash-fu-headrow {
+    border-top: none; padding-top: 0;
+    font-size: var(--text-2xs); color: var(--text-muted); font-family: var(--mono);
+    text-transform: uppercase; letter-spacing: 0.4px;
+}
+.dash-fu-status { font-size: var(--text-xs); color: var(--text-muted); }
+.dash-fu-when { font-size: var(--text-xs); color: var(--text-muted); font-family: var(--mono); }
+@media (max-width: 480px) {
+    .dash-fu-row { grid-template-columns: 1fr auto; }
+    .dash-fu-row > :nth-child(2) { display: none; }
 }
 .outreach-count {
-    margin-left: 0.25rem;
-    padding: 0 0.4rem;
-    border-radius: 999px;
+    margin-left: var(--space-1);
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-pill);
     background: var(--accent);
     color: white;
     font-size: var(--text-2xs);
 }
-/* My Activity strip at the top of the Dashboard: three stat tiles side by side. */
-.dash-activity { padding: 1rem 1.25rem; }
-.dash-activity-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    margin-top: 0.5rem;
-}
-.dash-activity-stat { padding: 0 1rem; border-left: 1px solid var(--border); }
-.dash-activity-stat:first-child { padding-left: 0; border-left: none; }
-.dash-activity-label {
-    font-size: var(--text-2xs);
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.6px;
-    color: var(--text-muted);
-    font-family: var(--mono);
-}
-.dash-activity-num {
-    font-size: var(--text-xl);
-    font-weight: 800;
-    line-height: 1.1;
-    letter-spacing: -0.5px;
-    color: var(--accent);
-    margin-top: 0.2rem;
-    font-variant-numeric: tabular-nums;
-}
-.dash-activity-sub { font-size: var(--text-xs); color: var(--text-muted); margin-top: 0.15rem; }
-@media (max-width: 480px) { .dash-activity-stat { padding: 0 0.6rem; } }
-.outreach-blurb { font-size: var(--text-xs); color: var(--text-muted); margin-bottom: 0.75rem; }
+.outreach-blurb { font-size: var(--text-xs); color: var(--text-muted); margin-bottom: var(--space-3); }
 .outreach-muted { font-size: var(--text-sm); color: var(--text-muted); }
-.outreach-error { font-size: var(--text-sm); color: #f87171; }
-.outreach-row { padding: 0.55rem 0; border-top: 1px solid var(--border); }
-.outreach-row-head { display: flex; align-items: baseline; gap: 0.6rem; flex-wrap: wrap; }
+.outreach-error { font-size: var(--text-sm); color: var(--danger); }
+.outreach-row { padding: var(--space-2) 0; border-top: 1px solid var(--border); }
+.outreach-row-head { display: flex; align-items: baseline; gap: var(--space-2); flex-wrap: wrap; }
 .outreach-name {
-    background: none; border: none; padding: 0; cursor: pointer;
+    background: none; border: none; padding: 0; cursor: pointer; text-align: left;
     color: var(--accent); font-size: var(--text-sm); font-weight: 600;
     text-decoration: underline; text-underline-offset: 2px; font-family: inherit;
 }
 .outreach-status { font-size: var(--text-2xs); color: var(--text-muted); font-family: var(--mono); }
-.outreach-line { font-size: var(--text-xs); color: var(--text); margin-top: 0.2rem; line-height: 1.45; }
+.outreach-line { font-size: var(--text-xs); color: var(--text); margin-top: var(--space-1); line-height: 1.45; }
 .outreach-via, .outreach-more {
     background: none; border: none; padding: 0; cursor: pointer;
     color: var(--text-muted); font-size: var(--text-xs); text-decoration: underline;
     text-underline-offset: 2px; font-family: inherit;
 }
-.outreach-more { margin-top: 0.6rem; }
+.outreach-more { display: block; margin-top: var(--space-3); }
+div.outreach-more { text-decoration: none; cursor: default; }
 
 /* ── Dashboard: plan a visit day (VisitDayCard.jsx) ── */
-.visit-areas { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.75rem; }
+.visit-areas { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-3); }
 .visit-area {
-    background: none; border: 1px solid var(--border); border-radius: 999px;
-    padding: 0.25rem 0.7rem; font-size: var(--text-xs); color: var(--text-muted);
+    background: none; border: 1px solid var(--border); border-radius: var(--radius-pill);
+    padding: var(--space-1) var(--space-3); font-size: var(--text-xs); color: var(--text-muted);
     cursor: pointer; font-family: inherit;
 }
 .visit-area.active { border-color: var(--accent); color: var(--accent); }
-.visit-area-n { font-family: var(--mono); font-size: var(--text-2xs); margin-left: 0.2rem; }
-.visit-summary { font-size: var(--text-sm); color: var(--text); margin-bottom: 0.4rem; }
+.visit-area-n { font-family: var(--mono); font-size: var(--text-2xs); margin-left: var(--space-1); }
+.visit-summary { font-size: var(--text-sm); color: var(--text); margin-bottom: var(--space-2); }
 .visit-stops { list-style: none; margin: 0; padding: 0; }
 .visit-stop {
-    display: flex; align-items: flex-start; gap: 0.55rem;
-    padding: 0.5rem 0; border-top: 1px solid var(--border);
+    display: flex; align-items: flex-start; gap: var(--space-2);
+    padding: var(--space-2) 0; border-top: 1px solid var(--border);
 }
-.visit-stop input { margin-top: 0.2rem; flex-shrink: 0; }
+.visit-stop input { margin-top: var(--space-1); flex-shrink: 0; }
 .visit-stop.off .visit-body { opacity: 0.45; }
 .visit-num {
     width: 1.3rem; flex-shrink: 0; text-align: right;
     font-family: var(--mono); font-size: var(--text-xs); color: var(--text-muted); padding-top: 0.1rem;
 }
 .visit-body { min-width: 0; flex: 1; }
-.visit-addr { font-size: var(--text-xs); color: var(--text-muted); margin-top: 0.15rem; overflow-wrap: anywhere; }
+.visit-addr { font-size: var(--text-xs); color: var(--text-muted); margin-top: var(--space-1); overflow-wrap: anywhere; }
 .visit-tag {
     font-size: var(--text-2xs); font-family: var(--mono); color: var(--text-muted);
-    border: 1px solid var(--border); border-radius: 4px; padding: 0 0.3rem;
+    border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0 var(--space-1);
 }
 .visit-tag.due { color: var(--warning); border-color: var(--warning); }
-.visit-links { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.85rem; }
+.visit-links { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
 .visit-go {
-    display: inline-flex; align-items: center; gap: 0.35rem;
-    background: var(--accent); color: white; border-radius: 6px;
-    padding: 0.4rem 0.8rem; font-size: var(--text-xs); font-weight: 600; text-decoration: none;
+    display: inline-flex; align-items: center; gap: var(--space-2);
+    background: var(--accent); color: white; border-radius: var(--radius);
+    padding: var(--space-2) 0.8rem; font-size: var(--text-xs); font-weight: 600; text-decoration: none;
 }
 
 /* Banking import: calls-per-weekday input in the First calls banner. */
 .bi-perday { width: 4.5rem; }
 
 /* ── Add Contact: the company a new person works at ── */
-.add-company-chosen { display: flex; align-items: center; gap: 0.4rem; color: var(--text); font-size: var(--text-md); padding: 0.25rem 0; }
+.add-company-chosen { display: flex; align-items: center; gap: var(--space-2); color: var(--text); font-size: var(--text-md); padding: var(--space-1) 0; }
 .add-company-chosen svg { color: var(--text-muted); flex-shrink: 0; }
 .add-company-name { font-weight: 500; }
 .add-company-chosen .multi-remove { margin-left: auto; }
-.add-company-title { margin-top: 0.35rem; }
+.add-company-title { margin-top: var(--space-2); }
 
 /* ── Company ways in: each person's warmth as a tag ── */
 .ways-kind.warmth-text-common { color: #60a5fa; border-color: #60a5fa; }
@@ -2097,7 +2144,7 @@ input::placeholder { color: var(--text-muted); }
 .company-map-wrap { position: relative; }
 .company-map {
     height: 420px;
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
     border: 1px solid var(--border);
     overflow: hidden;
     background: var(--surface-hover);
@@ -2117,10 +2164,10 @@ input::placeholder { color: var(--text-muted); }
     transform: translateX(-50%);
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: var(--space-2);
     max-width: calc(100% - 2rem);
-    padding: 0.55rem 0.85rem;
-    border-radius: 8px;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-lg);
     border: 1px solid var(--border);
     background: var(--surface);
     color: var(--text-muted);
@@ -2157,12 +2204,12 @@ body:not(.theme-light) .company-map .maplibregl-ctrl-attrib-button { filter: inv
 .company-map-popup .maplibregl-popup-content span { color: var(--text-muted); font-size: var(--text-xs); }
 .company-map-popup .maplibregl-popup-tip { display: none; }
 @media (max-width: 640px) { .company-map { height: 340px; } }
-.company-map-legend { display: flex; flex-wrap: wrap; gap: 0.4rem 0.9rem; margin-top: 0.6rem; }
-.company-map-key { display: inline-flex; align-items: center; gap: 0.35rem; font-size: var(--text-xs); color: var(--text-muted); }
+.company-map-legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin-top: var(--space-3); }
+.company-map-key { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-xs); color: var(--text-muted); }
 .company-map-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
-.company-map-todo { margin-top: 1rem; }
-.company-map-todo-title { font-size: var(--text-xs); font-weight: 700; color: var(--text-muted); margin-bottom: 0.35rem; }
-.company-map-todo-row { padding: 0.35rem 0; border-top: 1px solid var(--border); }
+.company-map-todo { margin-top: var(--space-4); }
+.company-map-todo-title { font-size: var(--text-xs); font-weight: 700; color: var(--text-muted); margin-bottom: var(--space-2); }
+.company-map-todo-row { padding: var(--space-2) 0; border-top: 1px solid var(--border); }
 .company-map-warn { color: var(--warning); }
 
 /* ContactDetail: the line under a company's address. */

@@ -82,33 +82,20 @@ export default function Dashboard({ onClose, onViewContact }) {
     loadNoteStats();
   }, [loadNoteStats]);
 
-  // ── Styles ────────────────────────────────────────────────────
-  const card = {
-    background: 'var(--surface)', border: '1px solid var(--border)',
-    borderRadius: '10px', padding: '1.25rem',
-  };
-  const bigNum = { fontSize: '2rem', fontWeight: 800, lineHeight: 1, letterSpacing: '-0.5px' };
-  const sectionTitle = {
-    fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase',
-    letterSpacing: '0.6px', color: 'var(--text-muted)', fontFamily: 'var(--mono)',
-    marginBottom: '0.875rem',
-  };
-  const cols = '2fr 1fr 1fr';
+  const noun = n => (n !== 1 ? cfg.terminology.contacts : cfg.terminology.contact).toLowerCase();
 
   return (
-    <div style={{ padding: '0 2rem 2rem', maxWidth: '960px' }}>
-
-      {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1.5rem', paddingTop: '1rem' }}>
-        <button onClick={onClose} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '0.875rem', padding: 0 }}><ArrowLeft size={14} /> Back</button>
-        <h2 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700 }}>Dashboard</h2>
-        <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{user?.email}</span>
+    <div className="dash">
+      <div className="dash-header">
+        <button type="button" className="dash-back" onClick={onClose}><ArrowLeft size={14} /> Back</button>
+        <h2 className="dash-title">Dashboard</h2>
+        <span className="dash-user">{user?.email}</span>
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+      <div className="dash-stack">
 
         {/* ── My activity (notes I logged) — first thing on the page ── */}
-        <div className="dash-card dash-activity">
+        <div className="dash-card">
           <div className="dash-section-title">My Activity — Notes Logged</div>
           {noteLoading && <div className="outreach-muted">Loading…</div>}
           {noteError && <div className="outreach-error">Failed to load activity: {noteError}</div>}
@@ -120,11 +107,9 @@ export default function Dashboard({ onClose, onViewContact }) {
                 { key: 'month', label: '30 Days' },
               ].map(({ key, label }) => (
                 <div key={key} className="dash-activity-stat">
-                  <div className="dash-activity-label">{label}</div>
-                  <div className="dash-activity-num">{noteStats[key].notes}</div>
-                  <div className="dash-activity-sub">
-                    {noteStats[key].contacts} {noteStats[key].contacts !== 1 ? cfg.terminology.contacts.toLowerCase() : cfg.terminology.contact.toLowerCase()}
-                  </div>
+                  <div className="dash-stat-label">{label}</div>
+                  <div className="dash-stat-num">{noteStats[key].notes}</div>
+                  <div className="dash-stat-sub">{noteStats[key].contacts} {noun(noteStats[key].contacts)}</div>
                 </div>
               ))}
             </div>
@@ -132,44 +117,26 @@ export default function Dashboard({ onClose, onViewContact }) {
         </div>
 
         {/* ── My follow-ups due ── */}
-        <div style={card}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.875rem' }}>
-            <div style={{ ...sectionTitle, marginBottom: 0, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-              <CalendarClock size={13} /> My Follow-ups Due
-            </div>
+        <div className="dash-card">
+          <div className="dash-card-head">
+            <div className="dash-section-title"><CalendarClock size={13} /> My Follow-ups Due</div>
             {!fuLoading && fuStats?.count > 0 && (
-              <button
-                onClick={workTheQueue}
-                style={{ fontSize: '0.75rem', padding: '0.3rem 0.75rem', background: 'var(--accent)', border: 'none', borderRadius: '6px', color: 'white', cursor: 'pointer', fontWeight: 600, whiteSpace: 'nowrap' }}
-              >
-                Work the queue →
-              </button>
+              <button type="button" className="dash-cta" onClick={workTheQueue}>Work the queue →</button>
             )}
           </div>
-
-          {fuLoading && (
-            <div style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>Loading…</div>
-          )}
-
-          {fuError && (
-            <div style={{ color: '#f87171', fontSize: '0.875rem' }}>Failed to load follow-ups: {fuError}</div>
-          )}
-
+          {fuLoading && <div className="outreach-muted">Loading…</div>}
+          {fuError && <div className="outreach-error">Failed to load follow-ups: {fuError}</div>}
           {!fuLoading && fuStats && (
             fuStats.count === 0 ? (
-              <div style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>
-                You have nobody due for follow-up. Nice work.
-              </div>
+              <div className="outreach-muted">You have nobody due for follow-up. Nice work.</div>
             ) : (
               <>
-                <div style={{ marginBottom: '1rem' }}>
-                  <div style={{ ...bigNum, color: 'var(--warning)' }}>{fuStats.count}</div>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
-                    of your {fuStats.count !== 1 ? cfg.terminology.contacts.toLowerCase() : cfg.terminology.contact.toLowerCase()} due — most neglected first
-                  </div>
+                <div className="dash-fu-total">
+                  <span className="dash-stat-num dash-stat-num-warn">{fuStats.count}</span>
+                  <span className="dash-stat-sub">of your {noun(fuStats.count)} due — most neglected first</span>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: cols, gap: 0, fontSize: '0.7rem', color: 'var(--text-muted)', fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: '0.4px', paddingBottom: '0.4rem', borderBottom: '1px solid var(--border)', marginBottom: '0.25rem' }}>
-                  <span>{cfg.terminology.contact}</span><span>Status</span><span style={{ textAlign: 'right' }}>Due / Last Note</span>
+                <div className="dash-fu-row dash-fu-headrow">
+                  <span>{cfg.terminology.contact}</span><span>Status</span><span>Due / Last Note</span>
                 </div>
                 {fuStats.rows.map(r => {
                   const name = `${r.first_name || ''} ${r.last_name || ''}`.trim() || '—';
@@ -177,22 +144,19 @@ export default function Dashboard({ onClose, onViewContact }) {
                     ? `${Math.floor((Date.now() - new Date(r.last_note_at)) / 86400000)}d ago`
                     : 'Never';
                   return (
-                    <div key={r.id} style={{ display: 'grid', gridTemplateColumns: cols, gap: 0, padding: '0.5rem 0', borderBottom: '1px solid var(--border)', alignItems: 'center' }}>
-                      <span
-                        onClick={() => { if (onViewContact) onViewContact({ id: r.id }); }}
-                        style={{ fontSize: '0.8rem', color: onViewContact ? 'var(--accent)' : 'var(--text)', cursor: onViewContact ? 'pointer' : 'default', textDecoration: onViewContact ? 'underline' : 'none', textUnderlineOffset: '2px' }}
-                      >{name}</span>
-                      <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{r.status || '—'}</span>
-                      <span style={{ textAlign: 'right', fontSize: '0.75rem', color: 'var(--text-muted)', fontFamily: 'var(--mono)' }}>
+                    <div key={r.id} className="dash-fu-row">
+                      <span>
+                        <button type="button" className="outreach-name" onClick={() => onViewContact?.({ id: r.id })}>{name}</button>
+                      </span>
+                      <span className="dash-fu-status">{r.status || '—'}</span>
+                      <span className="dash-fu-when">
                         {r.follow_up_on ? `due ${new Date(r.follow_up_on + 'T00:00:00').toLocaleDateString()}` : lastNote}
                       </span>
                     </div>
                   );
                 })}
                 {fuStats.count > fuStats.rows.length && (
-                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', paddingTop: '0.5rem' }}>
-                    + {fuStats.count - fuStats.rows.length} more in your queue
-                  </div>
+                  <div className="outreach-more">+ {fuStats.count - fuStats.rows.length} more in your queue</div>
                 )}
               </>
             )
