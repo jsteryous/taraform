@@ -41,6 +41,7 @@ export function isFollowUpDue(contact, followUp) {
   if (contact.kind === 'company') return false;
   // excludeStatuses outranks even a manual date: a dead lead is never in the call queue.
   if ((followUp.excludeStatuses || []).includes(contact.status)) return false;
+  if (contact.followUpOff) return false;
   if (contact.followUpOn) return contact.followUpOn <= todayStr();
   const window = followUpWindow(contact.status, followUp);
   if (!window) return false;
@@ -55,7 +56,7 @@ export function isFollowUpDue(contact, followUp) {
 // rule doesn't apply (status not eligible, excluded, or a manual date is set), and when
 // it has never been noted — that contact is due now, which the Due badge already says.
 export function autoFollowUpDate(contact, followUp) {
-  if (contact.kind === 'company' || contact.followUpOn || !contact.lastNoteAt) return null;
+  if (contact.kind === 'company' || contact.followUpOff || contact.followUpOn || !contact.lastNoteAt) return null;
   if ((followUp?.excludeStatuses || []).includes(contact.status)) return null;
   const window = followUpWindow(contact.status, followUp);
   if (!window) return null;
@@ -158,6 +159,9 @@ export function applyContactFilters(q, filters = {}) {
     // company too would be the same call twice — or, worse, a company that looks
     // "never contacted" after you've met its CEO.
     q = q.eq('kind', 'person');
+    // Someone you've decided not to follow up with (moved away, asked not to be called)
+    // stays off the queue whatever their status or dates say (db/20261202_follow_up_off.sql).
+    q = q.eq('follow_up_off', false);
 
     // The queue is per person: `mine` is the signed-in user's id, added by myFollowUps
     // below. A follow-up belongs to whoever wrote the contact's latest note — a note is a

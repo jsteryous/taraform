@@ -91,6 +91,8 @@ export function mapDbContact(d) {
     taxMapIds: d.tax_map_ids || [],
     status: d.status,
     followUpOn: d.follow_up_on || null,
+    // undefined when the row was read without it, so a save can't flip it back on.
+    followUpOff: d.follow_up_off ?? undefined,
     leadSource: d.lead_source || '',
     contactMethod: d.contact_method || '',
     acreage: d.acreage || '',
@@ -131,6 +133,8 @@ export function mapContactToDb(contact, userId, clientId) {
     tax_map_ids: contact.taxMapIds,
     status: contact.status,
     follow_up_on: contact.followUpOn || null,
+    // undefined is dropped from the JSON, leaving the column untouched.
+    follow_up_off: contact.followUpOff,
     notes: contact.notes,
     custom_fields: contact.customFields || {},
     created_at: contact.createdAt,

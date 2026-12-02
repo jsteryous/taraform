@@ -250,7 +250,7 @@ export default function ContactDetail({ onClose }) {
     const fields = { noteCount: count, lastNoteAt };
     // With this person's switch off, a note is just a note: the date is theirs to set.
     // Companies have no follow-up of their own: you call a person (2026-11-20).
-    if (added && autoFollowUp && draft.kind !== 'company') {
+    if (added && autoFollowUp && draft.kind !== 'company' && !draft.followUpOff) {
       const next = scheduleAfterNote(count, draft.status, draft.followUpOn, cfg.followUp);
       if (next !== undefined) fields.followUpOn = next;
     }
@@ -327,6 +327,12 @@ export default function ContactDetail({ onClose }) {
               Follow-up
               {followUpDue && <span className="followup-due-badge">Due</span>}
             </div>
+            {draft.followUpOff ? (
+            <div className="followup-off">
+              <span>Not following up — off everyone&rsquo;s queue.</span>
+              <button type="button" className="btn-small" onClick={() => update('followUpOff', false)}>Follow up again</button>
+            </div>
+            ) : (<>
             <input type="date" className="inline-input" value={draft.followUpOn || ''}
               onChange={e => setDraft(d => ({ ...d, followUpOn: e.target.value || null }))}
               onBlur={e => update('followUpOn', e.target.value || null)}
@@ -339,19 +345,22 @@ export default function ContactDetail({ onClose }) {
               {draft.followUpOn && (
                 <button type="button" className="btn-small" onClick={() => update('followUpOn', null)}>Clear</button>
               )}
+              <button type="button" className="btn-small" title="Take them off your follow-up queue without changing their status or logging a note"
+                onClick={() => updateMultiple({ followUpOff: true, followUpOn: null })}>Don&rsquo;t follow up</button>
             </div>
             {nextCall && (
               <div className={`followup-next${nextCall.warn ? ' warn' : ''}`}>
                 {nextCall.text}{nextCall.sub && <span className="followup-next-sub"> · {nextCall.sub}</span>}
               </div>
             )}
+            </>)}
             {cfg.followUp?.cadence && (
               <label className="followup-auto" title="When on, logging a note schedules your next call automatically. This is your own setting; teammates have theirs.">
                 <input type="checkbox" checked={autoFollowUp} onChange={toggleAutoFollowUp} />
                 Schedule my next call automatically
               </label>
             )}
-            {attempts > 0 && autoFollowUp && (
+            {attempts > 0 && autoFollowUp && !draft.followUpOff && (
               <div className="followup-cadence" title={onCadence
                 ? `Each note counts as a call attempt. Logging the next one schedules the following call ${nextGap} days out.`
                 : `Calls on "${draft.status}" don't auto-schedule — set a date by hand.`}>

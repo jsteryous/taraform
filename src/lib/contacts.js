@@ -17,7 +17,7 @@ import { applyContactFilters } from './contactFilters';
 // note_count + last_note_at are the rolled-up view of contact_notes (attempt label, Due
 // badge); the notes themselves load per contact in lib/notes.js. The filter itself is
 // entirely server-side (see applyContactFilters).
-export const LIST_FIELDS = 'id,kind,first_name,last_name,phones,bad_phones,verified_phones,email,county,status,follow_up_on,email_status,lead_source,contact_method,acreage,tax_map_ids,note_count,last_note_at,updated_at,created_at,client_id,user_id';
+export const LIST_FIELDS = 'id,kind,first_name,last_name,phones,bad_phones,verified_phones,email,county,status,follow_up_on,follow_up_off,email_status,lead_source,contact_method,acreage,tax_map_ids,note_count,last_note_at,updated_at,created_at,client_id,user_id';
 export const PAGE_SIZE = 50;
 
 // The one place a filtered contact query is shaped. Every read path below goes through it,

@@ -62,3 +62,16 @@ describe('banking preset', () => {
     expect(saved.companies).toBe(true);
   });
 });
+
+describe('follow_up_off', () => {
+  it('is left untouched by a save from a row read without it', () => {
+    const c = mapDbContact({ id: 3, first_name: 'Jo' });
+    expect(c.followUpOff).toBeUndefined();
+    expect('follow_up_off' in JSON.parse(JSON.stringify(mapContactToDb(c, 'u', 'c')))).toBe(false);
+  });
+
+  it('round-trips when it was read', () => {
+    const c = mapDbContact({ id: 3, first_name: 'Jo', follow_up_off: true });
+    expect(mapContactToDb(c, 'u', 'c').follow_up_off).toBe(true);
+  });
+});
