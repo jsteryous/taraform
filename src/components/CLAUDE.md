@@ -1,6 +1,7 @@
 # UI patterns
 
 - **Font sizes:** Use CSS tokens (`--text-2xs` → `--text-xl` defined in `:root`) — never arbitrary `rem` values. `check-css` enforces this.
+- **Spacing & radii:** Use `--space-1` → `--space-8` (0.25rem steps to 2rem) for padding/margin/gap and `--radius-sm`/`--radius`/`--radius-lg`/`--radius-pill` for corners. New UI goes in classes, not `style={{}}` — inline styles slip past `check-css`. The Dashboard is fully on the scale (2026-12-02); ~200 older inline styles elsewhere (ManageClientsModal, ImportModal, ContactList, ContactDetail) are not yet.
 - **Icons:** Use Lucide React — never emoji icons.
 - **Selects:** Use `<Select>` from `shared/Select.jsx` — never native `<select>`.
 - **Confirms:** Use `useConfirm()` from `shared/ConfirmDialog.jsx` — never `confirm()`.
