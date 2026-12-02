@@ -280,6 +280,34 @@ export async function insertContact(contact, userId, clientId) {
   return mapDbContact(data);
 }
 
+// Bulk insert for the CSV import, in chunks of 500 (one request per chunk). Same row
+// shape as insertContact; returns the saved contacts with their DB-made ids.
+export async function insertContacts(contacts, userId, clientId, chunk = 500) {
+  const records = contacts.map(c => {
+    const r = mapContactToDb(c, userId, clientId);
+    delete r.id;
+    return r;
+  });
+  const saved = [];
+  for (let i = 0; i < records.length; i += chunk) {
+    const { data, error } = await supabase.from('property_crm_contacts').insert(records.slice(i, i + chunk)).select();
+    if (error) throw error;
+    saved.push(...(data || []).map(mapDbContact));
+  }
+  return saved;
+}
+
+// Add phones to an existing contact (CSV import found it with numbers we lacked). Bumps
+// updated_at, which upsertContact's concurrency guard relies on (see root CLAUDE.md).
+export async function addPhones(contact, newPhones) {
+  const phones = [...new Set([...(contact.phones || []), ...newPhones])];
+  const { error } = await supabase.from('property_crm_contacts')
+    .update({ phones, updated_at: new Date().toISOString() })
+    .eq('id', contact.id);
+  if (error) throw error;
+  return phones;
+}
+
 // Raised when a save's optimistic-concurrency precondition fails: the row moved since we
 // last read it, so writing would silently overwrite whatever the other editor did.
 export class ContactConflictError extends Error {

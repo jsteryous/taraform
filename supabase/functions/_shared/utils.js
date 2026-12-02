@@ -142,6 +142,11 @@ export function mapContactToDb(contact, userId, clientId) {
   };
 }
 
+// "Lot Size (ac)" -> "lot_size_ac": a custom field's key, from its label or as typed.
+export function fieldKey(label) {
+  return (label || '').trim().toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '');
+}
+
 export function parseCustomFieldDefs(raw) {
   if (!raw) return [];
   if (typeof raw !== 'string') return raw;

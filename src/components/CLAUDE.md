@@ -20,6 +20,8 @@ Render it, page it, select from it. To *ask a question* about the client's conta
 
 ## CSV import (ImportModal)
 
+`ImportModal` only picks the importer. The land one is `modals/import/` (`LandImportModal` + a component per step) over the pure rules in `lib/landImport.js` — `autoMap`, `buildImportContacts` (rows → contacts; takes the workspace's first status as an argument), `planLandImport` (add / add phones / skip). Workspace settings follow the same shape: `modals/workspace/` over `lib/workspaceSettings.js`.
+
 `parseCSVRaw` (`utils.js`) returns indexed rows for the column-mapping UI. `parseCSV` returns keyed objects. Duplicate detection uses Map-based lookups (O(n+m)) — do not revert to `.filter()` scan — over the corpus from `fetchDedupIndex(clientId)`, **not** over `contacts` (see above). Bulk inserts chunked at 500 rows.
 
 **Workspaces with companies (banking) get a different importer** — `ImportModal` hands off to `BankingImportModal` when `resolveConfig().companies` is true. A relationship sheet is one *conversation* per row, so a row can become a company, a person, the link between them and a note. The rules are pure and tested in `lib/bankingImport.js` (`planBankingImport`); `runBankingImport` carries the plan out through `insertContact`/`addConnection`/`addNote`, so RLS and the link/note triggers apply exactly as for hand-entered data. Three decisions worth knowing before changing it:
