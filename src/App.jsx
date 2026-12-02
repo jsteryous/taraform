@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { supabase } from './lib/supabase';
 import { AppProvider, useApp } from './context/AppContext';
@@ -34,7 +34,14 @@ function CRM() {
   const { user, setUser, theme, setTheme, currentContact, setCurrentContact, contacts, currentClientId, loadFullContact, showToast, filters } = useApp();
   const navigate = useNavigate();
   const location = useLocation();
-  const showDashboard = location.pathname === '/dashboard';
+  // The contact overlay sits on top of whichever page opened it. Remember that page so
+  // the overlay's Back returns there (not always to the list), and keep it rendered
+  // underneath while the contact loads — otherwise leaving /dashboard for /contact/:id
+  // unmounts the Dashboard and the list flashes up until the contact arrives.
+  const isContactRoute = /^\/contact\/\d+$/.test(location.pathname);
+  const baseRouteRef = useRef('/');
+  if (!isContactRoute) baseRouteRef.current = location.pathname;
+  const showDashboard = baseRouteRef.current === '/dashboard';
 
   async function handleExport(selectedContacts) {
     try {
@@ -128,7 +135,6 @@ function CRM() {
 
   // Sync contact state with URL — clears overlay when user hits back
   useEffect(() => {
-    const isContactRoute = /^\/contact\/\d+$/.test(location.pathname);
     if (!isContactRoute && currentContact) setCurrentContact(null);
   }, [location.pathname]); // eslint-disable-line
 
@@ -142,7 +148,7 @@ function CRM() {
       {currentContact && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 100, background: 'var(--bg)', overflowY: 'auto' }}>
           <ErrorBoundary>
-            <ContactDetail onClose={() => navigate('/')} />
+            <ContactDetail onClose={() => navigate(baseRouteRef.current)} />
           </ErrorBoundary>
           <Toast />
         </div>

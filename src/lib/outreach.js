@@ -9,7 +9,7 @@ import { strongest, knowsPhrase, whoLabel } from './waysIn';
 //     company. A company counts as known when anyone linked to it is: knowing the CFO
 //     *is* the relationship with the company, so it never needs an introduction.
 //   Reasons to reach out: a contact we're pursuing who shares a group with you, a
-//     teammate, or someone known; or someone you've marked as Met or Know well
+//     teammate, or someone known; or someone you've marked as Met or Know
 //     who hasn't had a note in a while.
 //
 // Same rules as the contact page's warmth (contact_ways_in): "known" means Met or Know

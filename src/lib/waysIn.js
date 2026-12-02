@@ -11,7 +11,7 @@ import { displayName, fetchConnections } from './links';
 export const LEVELS = [
   { value: null,        label: "Haven't met", hint: "We haven't met" },
   { value: 'met',       label: 'Met',         hint: "We've met; they'd take my call" },
-  { value: 'know_well', label: 'Know well',   hint: 'Could ask a favor' },
+  { value: 'know_well', label: 'Know',        hint: 'Could ask a favor' },
 ];
 
 export const WARMTH = [
@@ -119,18 +119,18 @@ export function whoLabel(userId, { me, names }) {
   return names?.get(userId) || 'A former teammate';
 }
 
-// "You know Pat well" / "Kim has met Pat". `who` is the output of whoLabel.
+// "You know Pat" / "Kim has met Pat". `who` is the output of whoLabel.
 export function knowsPhrase(who, level, object) {
   const you = who === 'You';
   switch (level) {
-    case 'know_well': return `${who} ${you ? 'know' : 'knows'} ${object} well`;
+    case 'know_well': return `${who} ${you ? 'know' : 'knows'} ${object}`;
     case 'met':       return `${who} ${you ? 'have' : 'has'} met ${object}`;
     default:          return '';
   }
 }
 
 // The strongest familiarity in a list, the signed-in user first among equals: "you know
-// them well" is a better way in than "a teammate does", because it needs no one else.
+// them" is a better way in than "a teammate does", because it needs no one else.
 export function strongest(list, me) {
   return [...(list || [])].sort((a, b) =>
     (RANK[b.level] || 0) - (RANK[a.level] || 0) ||
@@ -165,7 +165,7 @@ export function describeWaysIn(w, ctx) {
   const label = id => whoLabel(id, ctx);
 
   if (w.warmth === 'warm') {
-    // Your own Met beats a teammate's Know well: you need no one else to make the call.
+    // Your own Met beats a teammate's Know: you need no one else to make the call.
     const f = w.familiarity.find(x => x.userId === ctx.me) || strongest(w.familiarity, ctx.me);
     if (f.userId === ctx.me) {
       return { headline: 'Call them yourself.', detail: `${knowsPhrase('You', f.level, 'them')}.` };

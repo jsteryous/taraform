@@ -15,7 +15,7 @@ export default function Toast() {
     <div role="status" aria-live="polite" aria-atomic="true" className={`toast toast-${variant}`} style={{
       position: 'fixed', bottom: '1.5rem', left: '50%', transform: 'translateX(-50%)',
       background: 'var(--surface)', border: '1px solid var(--border)', color: 'var(--text)',
-      padding: '0.5rem 1.25rem', borderRadius: '20px', fontSize: 'var(--text-sm)',
+      padding: 'var(--space-2) var(--space-5)', borderRadius: 'var(--radius-pill)', fontSize: 'var(--text-sm)',
       zIndex: 99999, boxShadow: '0 4px 16px rgba(0,0,0,0.2)', whiteSpace: 'nowrap',
     }}>
       {ICONS[variant] ?? null}

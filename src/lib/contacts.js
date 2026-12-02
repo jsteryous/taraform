@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
 import { mapDbContact, mapContactToDb, normalizePhone } from './utils';
-import { companyNameKey, streetKey } from './dedup';
+import { companyNameKey, streetKey, surnameProbe } from './dedup';
 import { applyContactFilters } from './contactFilters';
 
 // Data access for property_crm_contacts + contact_offers. Everything here is a plain
@@ -17,7 +17,7 @@ import { applyContactFilters } from './contactFilters';
 // note_count + last_note_at are the rolled-up view of contact_notes (attempt label, Due
 // badge); the notes themselves load per contact in lib/notes.js. The filter itself is
 // entirely server-side (see applyContactFilters).
-export const LIST_FIELDS = 'id,kind,first_name,last_name,phones,bad_phones,verified_phones,email,county,status,follow_up_on,email_status,lead_source,contact_method,acreage,tax_map_ids,note_count,last_note_at,updated_at,created_at,client_id,user_id';
+export const LIST_FIELDS = 'id,kind,first_name,last_name,phones,bad_phones,verified_phones,email,county,status,follow_up_on,follow_up_off,email_status,lead_source,contact_method,acreage,tax_map_ids,note_count,last_note_at,updated_at,created_at,client_id,user_id';
 export const PAGE_SIZE = 50;
 
 // The one place a filtered contact query is shaped. Every read path below goes through it,
@@ -205,12 +205,23 @@ export async function fetchCompaniesWithDuePeople(clientId, followUp) {
 // Rows that could collide with ONE candidate — for the add-contact duplicate warning,
 // where pulling the whole index would be wasteful. Coarse on purpose: it matches a
 // tax map id in any county, and the caller's findDuplicates applies the county rule.
-export async function fetchDuplicateCandidates(clientId, contact) {
+//
+// A person is probed by surname alone (findAddDuplicates decides whether the first names
+// could be one person — "Matt" / "Matthew"), and, when an existing company was picked,
+// by everyone already linked to it. Person rows come back with `companyIds`.
+export async function fetchDuplicateCandidates(clientId, contact, { companyId = null } = {}) {
   if (!clientId) return [];
   const ors = [];
-  const first = esc(contact.firstName || '');
-  const last  = esc(contact.lastName || '');
-  if (first && last) ors.push(`and(first_name.ilike.${first},last_name.ilike.${last})`);
+  const isPerson = contact.kind !== 'company';
+  const surname = isPerson ? surnameProbe(contact.lastName) : '';
+  if (surname) ors.push(`and(kind.eq.person,last_name.ilike.%${surname}%)`);
+  if (isPerson && companyId) {
+    const { data, error } = await supabase
+      .from('contact_links').select('person_id').eq('company_id', companyId).limit(500);
+    if (error) throw error;
+    const ids = (data || []).map(r => r.person_id).filter(Number.isFinite);
+    if (ids.length) ors.push(`id.in.(${ids.join(',')})`);
+  }
   // A company has one name, held in first_name.
   // Probed on its first distinctive word, so "Acme Inc" finds "The Acme Co";
   // companyNameKey decides whether they really are the same name.
@@ -240,7 +251,21 @@ export async function fetchDuplicateCandidates(clientId, contact) {
     .or(ors.join(','))
     .limit(200);
   if (error) throw error;
-  return (data || []).map(mapDbContact);
+  const rows = (data || []).map(mapDbContact);
+  // Which companies each candidate person works at, for the "same company" rule.
+  const personIds = rows.filter(r => r.kind !== 'company').map(r => r.id);
+  if (isPerson && companyId && personIds.length) {
+    const { data: links, error: linkErr } = await supabase
+      .from('contact_links').select('person_id,company_id').in('person_id', personIds);
+    if (linkErr) throw linkErr;
+    const byPerson = new Map();
+    for (const l of links || []) {
+      if (!byPerson.has(l.person_id)) byPerson.set(l.person_id, []);
+      byPerson.get(l.person_id).push(l.company_id);
+    }
+    for (const r of rows) r.companyIds = byPerson.get(r.id) || [];
+  }
+  return rows;
 }
 
 // New contact: the DB owns the id (property_crm_contacts_id_seq), so insert without one
@@ -253,6 +278,34 @@ export async function insertContact(contact, userId, clientId) {
     .select().single();
   if (error) throw error;
   return mapDbContact(data);
+}
+
+// Bulk insert for the CSV import, in chunks of 500 (one request per chunk). Same row
+// shape as insertContact; returns the saved contacts with their DB-made ids.
+export async function insertContacts(contacts, userId, clientId, chunk = 500) {
+  const records = contacts.map(c => {
+    const r = mapContactToDb(c, userId, clientId);
+    delete r.id;
+    return r;
+  });
+  const saved = [];
+  for (let i = 0; i < records.length; i += chunk) {
+    const { data, error } = await supabase.from('property_crm_contacts').insert(records.slice(i, i + chunk)).select();
+    if (error) throw error;
+    saved.push(...(data || []).map(mapDbContact));
+  }
+  return saved;
+}
+
+// Add phones to an existing contact (CSV import found it with numbers we lacked). Bumps
+// updated_at, which upsertContact's concurrency guard relies on (see root CLAUDE.md).
+export async function addPhones(contact, newPhones) {
+  const phones = [...new Set([...(contact.phones || []), ...newPhones])];
+  const { error } = await supabase.from('property_crm_contacts')
+    .update({ phones, updated_at: new Date().toISOString() })
+    .eq('id', contact.id);
+  if (error) throw error;
+  return phones;
 }
 
 // Raised when a save's optimistic-concurrency precondition fails: the row moved since we

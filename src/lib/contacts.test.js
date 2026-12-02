@@ -100,7 +100,8 @@ describe('dedup corpus', () => {
       taxMapIds: ['0123-45'], propertyAddresses: ['12 Oak St'],
     });
     const expr = methodArgs('or')[0][0];
-    expect(expr).toContain('and(first_name.ilike.Ada,last_name.ilike.Lovelace)');
+    // By surname alone: findAddDuplicates decides whether the first names match (Matt / Matthew).
+    expect(expr).toContain('and(kind.eq.person,last_name.ilike.%lovelace%)');
     expect(expr).toContain('tax_map_ids.cs.["0123-45"]');
     expect(expr).toContain('property_addresses.cs.["12 Oak St"]');
     expect(methodArgs('eq')).toEqual([['client_id', 'client-1']]);
@@ -125,7 +126,8 @@ describe('dedup corpus', () => {
     });
     const expr = methodArgs('or')[0][0];
     // The injected punctuation is gone; what's left can't break out of or()/cs.[].
-    expect(expr).toContain('last_name.ilike.Lovelace');
+    expect(expr).toContain('and(kind.eq.person,last_name.ilike.%love%)');
+    expect(expr).not.toMatch(/[")]lace/);
     expect(expr).toContain('property_addresses.cs.["12 Oak St"]');
   });
 });

@@ -139,6 +139,31 @@ function checkRawFontSizes(css) {
   return violations;
 }
 
+// ─── Off-scale spacing / radius / inline font-size ───────────────────────────
+// Spacing (padding/margin/gap) uses --space-*, corners --radius-*, and inline
+// fontSize --text-*, in CSS and in style={{}} alike. Hairline nudges under 0.2rem and
+// layout sizes over 2.25rem are allowed; so are 0 and percentages.
+const SPACE_CSS = /(?<![-\w])(padding(?:-top|-bottom|-left|-right)?|margin(?:-top|-bottom|-left|-right)?|gap|row-gap|column-gap|border-radius)\s*:\s*([^;{}]+)/g;
+const SPACE_JS  = /\b(padding(?:Top|Bottom|Left|Right)?|margin(?:Top|Bottom|Left|Right)?|gap|rowGap|columnGap|borderRadius|fontSize)\s*:\s*'([^']+)'/g;
+function offScale(prop, value) {
+  const radius = /radius/i.test(prop), font = prop === 'fontSize';
+  return value.split(/\s+/).some(v => {
+    let m;
+    if (font) return /^[\d.]+(rem|px|em)$/.test(v) && !ALLOWED_RAW_FONTSIZES.has(v);
+    if (radius) return (m = /^(\d+)px$/.exec(v)) && +m[1] > 0;
+    if ((m = /^-?([\d.]+)rem$/.exec(v))) return +m[1] >= 0.2 && +m[1] <= 2.25;
+    return false;
+  });
+}
+function checkScale(text, re, file) {
+  const out = [];
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    if (offScale(m[1], m[2].trim())) out.push({ file, line: text.slice(0, m.index).split('\n').length, decl: `${m[1]}: ${m[2].trim()}` });
+  }
+  return out;
+}
+
 // ─── Main ─────────────────────────────────────────────────────────────────────
 const css     = readFileSync(CSS_FILE, 'utf-8');
 const defined = extractCssClasses(css);
@@ -161,6 +186,11 @@ const dead = [...defined]
   .sort();
 
 const rawFontSizeViolations = checkRawFontSizes(css);
+const rootEnd = css.indexOf('/* Search input theming */');
+const scaleViolations = [
+  ...checkScale(css.slice(rootEnd), SPACE_CSS, 'src/index.css').map(v => ({ ...v, line: v.line + css.slice(0, rootEnd).split('\n').length - 1 })),
+  ...collectFiles(SRC).filter(f => f.endsWith('.jsx')).flatMap(f => checkScale(readFileSync(f, 'utf-8'), SPACE_JS, relative(ROOT, f))),
+];
 
 // ─── Output ───────────────────────────────────────────────────────────────────
 let exitCode = 0;
@@ -171,6 +201,12 @@ if (rawFontSizeViolations.length > 0) {
   for (const { value, line } of rawFontSizeViolations) {
     console.log(`  ${value}  (line ${line})`);
   }
+}
+
+if (scaleViolations.length > 0) {
+  exitCode = 1;
+  console.log(`\n❌  ${scaleViolations.length} off-scale size(s) — use --space-*, --radius-* or --text-*:\n`);
+  for (const { file, line, decl } of scaleViolations) console.log(`  ${file}:${line}  ${decl}`);
 }
 
 if (missing.length > 0) {

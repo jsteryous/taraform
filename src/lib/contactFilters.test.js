@@ -197,6 +197,19 @@ describe('applyContactFilters', () => {
     expect(Math.abs(cutoff - (Date.now() - 90 * 86400000))).toBeLessThan(5000);
   });
 
+  it('keeps people marked "don\'t follow up" off the queue', () => {
+    const q = mockQuery();
+    applyContactFilters(q, { followUp: { days: 90, statuses: ['In Network'] } });
+    expect(callsOf(q).some(c => c.method === 'eq' && c.args[0] === 'follow_up_off' && c.args[1] === false)).toBe(true);
+  });
+
+  it('isFollowUpDue is false for a never-noted eligible contact marked off', () => {
+    const cfg = { days: 90, statuses: ['In Network'] };
+    expect(isFollowUpDue({ kind: 'person', status: 'In Network' }, cfg)).toBe(true);
+    expect(isFollowUpDue({ kind: 'person', status: 'In Network', followUpOff: true }, cfg)).toBe(false);
+    expect(isFollowUpDue({ kind: 'person', status: 'In Network', followUpOff: true, followUpOn: '2000-01-01' }, cfg)).toBe(false);
+  });
+
   it('emits one and(...) branch per distinct window so cadences do not share a cutoff', () => {
     const q = mockQuery();
     applyContactFilters(q, { followUp: { days: 90, statuses: ['Contacted', 'Hot Lead'], statusDays: { 'Hot Lead': 7 } } });
@@ -216,6 +229,7 @@ describe('applyContactFilters', () => {
     expect(callsOf(q)).toEqual([
       { method: 'or', args: [`follow_up_on.lte.${todayStr()}`] },
       { method: 'eq', args: ['kind', 'person'] },
+      { method: 'eq', args: ['follow_up_off', false] },
     ]);
   });
 
@@ -232,12 +246,13 @@ describe('applyContactFilters', () => {
     expect(callsOf(q)).toEqual([
       { method: 'or', args: [`follow_up_on.lte.${todayStr()}`] },
       { method: 'eq', args: ['kind', 'person'] },
+      { method: 'eq', args: ['follow_up_off', false] },
       { method: 'or', args: ['last_note_by.eq.u-1,and(last_note_by.is.null,user_id.eq.u-1)'] },
     ]);
     // No user id (not signed in yet) leaves the queue unscoped rather than emitting eq.null.
     const anon = mockQuery();
     applyContactFilters(anon, { followUp: myFollowUps({ days: 90, statuses: [] }, undefined) });
-    expect(callsOf(anon)).toHaveLength(2);
+    expect(callsOf(anon)).toHaveLength(3);
     expect(myFollowUps(null, 'u-1')).toBe(null);
   });
 

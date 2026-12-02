@@ -93,9 +93,9 @@ export default function OffersTab({ contact, onChangeMultiple, onOffersChange })
   return (
     <div id="detailTabOffers">
       {ConfirmUI}
-      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '1rem' }}>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 'var(--space-4)' }}>
         {adding ? (
-          <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center' }}>
             <span style={{ color: 'var(--text-muted)' }}>$</span>
             <input
               type="number"
@@ -124,7 +124,7 @@ export default function OffersTab({ contact, onChangeMultiple, onOffersChange })
         const color = statusColors[offer.status] || 'var(--text-muted)';
         return (
           <div key={offer.id} className="offer-item">
-            <div className="offer-header" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+            <div className="offer-header" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
               <span className="offer-amount">${Number(offer.amount).toLocaleString()}</span>
               <span style={{ width: 8, height: 8, borderRadius: '50%', background: color, flexShrink: 0 }} />
               <Select
@@ -138,7 +138,7 @@ export default function OffersTab({ contact, onChangeMultiple, onOffersChange })
                 {offer.createdAt ? new Date(offer.createdAt).toLocaleDateString() : ''}
               </span>
             </div>
-            <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.6rem' }}>
+            <div style={{ display: 'flex', gap: 'var(--space-2)', marginTop: 'var(--space-2)' }}>
               <button className="btn-small btn-danger" onClick={() => remove(offer.id)}>Remove</button>
             </div>
           </div>

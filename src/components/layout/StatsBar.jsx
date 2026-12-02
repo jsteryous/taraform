@@ -3,7 +3,7 @@ import { resolveConfig } from '../../lib/clientConfig';
 import { useState, useEffect } from 'react';
 import { countContacts } from '../../lib/contacts';
 
-const pillStyle = { display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.35rem 0.75rem', borderRadius: '6px', cursor: 'pointer', border: '1px solid var(--border)', background: 'var(--surface)', transition: 'background 0.15s', fontFamily: 'inherit' };
+const pillStyle = { display: 'flex', alignItems: 'center', gap: 'var(--space-2)', padding: 'var(--space-1) var(--space-3)', borderRadius: 'var(--radius)', cursor: 'pointer', border: '1px solid var(--border)', background: 'var(--surface)', transition: 'background 0.15s', fontFamily: 'inherit' };
 
 // `companies` is the list's own companies filter (false | true | 'only'), so each pill
 // counts exactly what its click would list.
@@ -55,8 +55,8 @@ export default function StatsBar({ onFilterStatus, companies = true }) {
             aria-label={`Filter by ${label}: ${count}`}
             style={pillStyle} {...hover}
           >
-            <span style={{ fontWeight: 700, fontSize: '0.9rem', color }}>{count}</span>
-            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontFamily: 'var(--mono)' }}>{label}</span>
+            <span style={{ fontWeight: 700, fontSize: 'var(--text-base)', color }}>{count}</span>
+            <span style={{ fontSize: 'var(--text-sm)', color: 'var(--text-muted)', fontFamily: 'var(--mono)' }}>{label}</span>
           </button>
         );
       })}

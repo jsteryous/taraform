@@ -85,7 +85,7 @@ export default function PhoneSyncModal({ open, onClose }) {
       <Modal open={open} onClose={onClose} title="Caller ID on your phone" width="520px"
         footer={<button onClick={onClose}>Close</button>}
       >
-        <p style={{ ...row, marginTop: 0, marginBottom: '1rem' }}>
+        <p style={{ ...row, marginTop: 0, marginBottom: 'var(--space-4)' }}>
           Taraform keeps your Google Contacts up to date with the people in your lists, so an
           incoming call shows <strong>John Parker (Offer Made)</strong> instead of an unknown
           number. Both iPhone and Android sync Google Contacts natively — nothing to install.
@@ -93,7 +93,7 @@ export default function PhoneSyncModal({ open, onClose }) {
 
         {!isConfigured() && (
           <p style={{ ...muted, margin: 0 }}>
-            <TriangleAlert size={14} style={{ verticalAlign: '-2px', marginRight: '0.4rem' }} />
+            <TriangleAlert size={14} style={{ verticalAlign: '-2px', marginRight: 'var(--space-2)' }} />
             Not configured for this deployment — <code>VITE_GOOGLE_CLIENT_ID</code> is unset.
             See <code>scripts/PHONE_SYNC_MULTIUSER.md</code>.
           </p>
@@ -104,12 +104,12 @@ export default function PhoneSyncModal({ open, onClose }) {
         {isConfigured() && !loading && !connected && (
           <>
             <button className="btn-primary" onClick={handleConnect} disabled={busy === 'connect'}
-              style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}
+              style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}
             >
               <Smartphone size={14} />
               {busy === 'connect' ? 'Waiting for Google…' : 'Connect Google Contacts'}
             </button>
-            <p style={{ ...muted, marginTop: '1rem', marginBottom: 0 }}>
+            <p style={{ ...muted, marginTop: 'var(--space-4)', marginBottom: 0 }}>
               You'll approve access in a Google popup. Taraform only ever adds contacts it
               created — anything already in your address book is never modified or deleted,
               and everything it adds carries a <strong>Taraform</strong> label so you can
@@ -121,18 +121,18 @@ export default function PhoneSyncModal({ open, onClose }) {
         {isConfigured() && !loading && connected && (
           <>
             <div className="field-label">Connected account</div>
-            <p style={{ ...row, margin: '0 0 0.75rem' }}>
-              <Check size={14} style={{ verticalAlign: '-2px', marginRight: '0.4rem', color: 'var(--accent)' }} />
+            <p style={{ ...row, margin: '0 0 var(--space-3)' }}>
+              <Check size={14} style={{ verticalAlign: '-2px', marginRight: 'var(--space-2)', color: 'var(--accent)' }} />
               {status.google_email}
             </p>
 
             <div className="field-label">Last sync</div>
-            <p style={{ ...row, margin: '0 0 0.25rem' }}>
+            <p style={{ ...row, margin: '0 0 var(--space-1)' }}>
               {relative(status.last_synced_at)}
               {!status.enabled && <span style={muted}> — paused</span>}
             </p>
             {stats && (
-              <p style={{ ...muted, margin: '0 0 1rem' }}>
+              <p style={{ ...muted, margin: '0 0 var(--space-4)' }}>
                 {stats.synced} contacts on your phone
                 {stats.merged > 0 && ` · ${stats.merged} duplicates merged`}
                 {stats.undialable > 0 && ` · ${stats.undialable} skipped (no dialable number)`}
@@ -141,15 +141,15 @@ export default function PhoneSyncModal({ open, onClose }) {
             )}
 
             {status.last_error && (
-              <p style={{ ...muted, color: 'var(--danger)', margin: '0 0 1rem' }}>
-                <TriangleAlert size={14} style={{ verticalAlign: '-2px', marginRight: '0.4rem' }} />
+              <p style={{ ...muted, color: 'var(--danger)', margin: '0 0 var(--space-4)' }}>
+                <TriangleAlert size={14} style={{ verticalAlign: '-2px', marginRight: 'var(--space-2)' }} />
                 {status.last_error}
               </p>
             )}
 
-            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
               <button className="btn-primary" onClick={handleSync} disabled={Boolean(busy)}
-                style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}
+                style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}
               >
                 <RefreshCw size={14} />
                 {busy === 'sync' ? 'Syncing…' : 'Sync now'}
@@ -158,13 +158,13 @@ export default function PhoneSyncModal({ open, onClose }) {
                 {status.enabled ? 'Pause nightly sync' : 'Resume nightly sync'}
               </button>
               <button className="btn-danger" onClick={handleDisconnect} disabled={Boolean(busy)}
-                style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}
+                style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}
               >
                 <Link2Off size={14} /> Disconnect
               </button>
             </div>
 
-            <p style={{ ...muted, marginTop: '1rem', marginBottom: 0 }}>
+            <p style={{ ...muted, marginTop: 'var(--space-4)', marginBottom: 0 }}>
               Runs automatically every night. Tapping a synced contact on your phone opens
               their record in Taraform.
             </p>

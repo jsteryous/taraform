@@ -199,7 +199,10 @@ export default function AddContactModal({ open, onClose }) {
         // lookup must not block the save.
         let found = [];
         try {
-          found = findAddDuplicates(contact, await fetchDuplicateCandidates(currentClientId, contact));
+          // The company picked in "Works at", if it already exists: the same name at the
+          // same company is the strongest sign this person is already in the book.
+          const opts = { companyId: !isCompany && form.company?.id ? form.company.id : null };
+          found = findAddDuplicates(contact, await fetchDuplicateCandidates(currentClientId, contact, opts), opts);
         } catch (err) {
           console.error('Duplicate check failed:', err);
         }
@@ -332,7 +335,7 @@ export default function AddContactModal({ open, onClose }) {
         )}
 
         {cfg.companies && !isCompany && (
-          <CompanyField clientId={currentClientId} value={form.company} onChange={c => setForm(f => ({ ...f, company: c }))}
+          <CompanyField clientId={currentClientId} value={form.company} onChange={c => edit(f => ({ ...f, company: c }))}
             title={form.companyTitle} onTitle={t => setForm(f => ({ ...f, companyTitle: t }))} />
         )}
 

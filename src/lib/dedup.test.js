@@ -72,7 +72,7 @@ describe('findDuplicate', () => {
   });
 });
 
-import { findAddDuplicates, companyNameKey, streetKey } from './dedup';
+import { findAddDuplicates, companyNameKey, streetKey, firstNamesCompatible, surnameProbe } from './dedup';
 
 describe('companyNameKey', () => {
   it('ignores case, punctuation, a leading "The" and entity suffixes', () => {
@@ -130,5 +130,58 @@ describe('findAddDuplicates', () => {
   });
   it('does not call a person a duplicate of a company that shares the first name', () => {
     expect(findAddDuplicates({ kind: 'person', firstName: 'Acme', lastName: 'Smith', phones: [] }, book)).toEqual([]);
+  });
+});
+
+describe('person names in the add-contact warning', () => {
+  const book = [
+    { id: 10, kind: 'person', firstName: 'Matthew', lastName: 'Hollis', phones: [], companyIds: [500] },
+    { id: 11, kind: 'person', firstName: 'Jim', lastName: '', phones: [], companyIds: [501] },
+    { id: 12, kind: 'person', firstName: 'John', lastName: 'Carver CCIM', phones: [] },
+    { id: 13, kind: 'person', firstName: 'Chase', lastName: 'de la Croix', phones: [] },
+    { id: 14, kind: 'person', firstName: 'Sarah', lastName: 'Hollis', phones: [], companyIds: [] },
+    { id: 15, kind: 'company', firstName: 'Hollis', lastName: '', phones: [] },
+  ];
+  const person = (o) => ({ kind: 'person', firstName: '', lastName: '', phones: [], ...o });
+  const run = (o, opts) => findAddDuplicates(person(o), book, opts).map(d => [d.id, d.why]);
+
+  it('catches a short form of the first name (the Matt / Matthew miss of 2026-12-02)', () => {
+    expect(run({ firstName: 'Matt', lastName: 'Hollis' })).toEqual([[10, ['similar name']]]);
+  });
+  it('says so when they are at the same company too', () => {
+    expect(run({ firstName: 'Matt', lastName: 'Hollis' }, { companyId: 500 })).toEqual([[10, ['similar name', 'same company']]]);
+  });
+  it('catches nicknames that are not prefixes, and bare initials', () => {
+    expect(run({ firstName: 'Bill', lastName: 'Hollis' })).toEqual([]);
+    expect(run({ firstName: 'Jack', lastName: 'Carver' })).toEqual([[12, ['similar name']]]);
+    expect(run({ firstName: 'M.', lastName: 'Hollis' })).toEqual([[10, ['similar name']]]);
+  });
+  it('ignores credentials and spacing in the surname', () => {
+    expect(run({ firstName: 'John', lastName: 'Carver' })).toEqual([[12, ['same name']]]);
+    expect(run({ firstName: 'Chase', lastName: 'Delacroix' })).toEqual([[13, ['same name']]]);
+  });
+  it('does not flag a different first name with the same surname', () => {
+    expect(run({ firstName: 'Matt', lastName: 'Hollis' }).map(([id]) => id)).not.toContain(14);
+  });
+  it('flags a first name alone at the same company', () => {
+    expect(run({ firstName: 'Jim' }, { companyId: 501 })).toEqual([[11, ['same company']]]);
+    expect(run({ firstName: 'Jim' }, { companyId: 999 })).toEqual([]);
+  });
+  it('does not match two surname-only entries on the empty first name', () => {
+    expect(run({ lastName: 'Hollis' })).toEqual([]);
+  });
+});
+
+describe('firstNamesCompatible / surnameProbe', () => {
+  it('needs three letters for a prefix', () => {
+    expect(firstNamesCompatible('Chris', 'Christopher')).toBe(true);
+    expect(firstNamesCompatible('Al', 'Albert')).toBe(false);
+    expect(firstNamesCompatible('Bob', 'Robert')).toBe(true);
+    expect(firstNamesCompatible('Dan', 'Donna')).toBe(false);
+  });
+  it('probes on the longest real word of the surname', () => {
+    expect(surnameProbe('de la Croix')).toBe('croix');
+    expect(surnameProbe('Carver CCIM')).toBe('carver');
+    expect(surnameProbe("O'Brien")).toBe('brien');
   });
 });

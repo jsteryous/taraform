@@ -1,6 +1,7 @@
 # UI patterns
 
 - **Font sizes:** Use CSS tokens (`--text-2xs` → `--text-xl` defined in `:root`) — never arbitrary `rem` values. `check-css` enforces this.
+- **Spacing & radii:** Use `--space-1` → `--space-8` (0.25rem steps to 2rem) for padding/margin/gap and `--radius-sm`/`--radius`/`--radius-lg`/`--radius-pill` for corners — in CSS and in `style={{}}` alike. The whole app was snapped onto this scale 2026-12-02, and `check-css` (a CI step before the build) fails on an off-scale value; hairline nudges under 0.2rem and layout sizes over 2.25rem are exempt. Prefer classes to new inline styles.
 - **Icons:** Use Lucide React — never emoji icons.
 - **Selects:** Use `<Select>` from `shared/Select.jsx` — never native `<select>`.
 - **Confirms:** Use `useConfirm()` from `shared/ConfirmDialog.jsx` — never `confirm()`.
@@ -18,6 +19,8 @@ This shipped as a real bug twice: `ImportModal` de-duplicated a CSV against the 
 Render it, page it, select from it. To *ask a question* about the client's contacts, query the DB — `StatsBar` and `Dashboard` already do this correctly and are the pattern to copy. (`ContactList`'s county dropdown is a known partial: it accumulates counties from loaded rows and never drops one, so the list fills in as you page rather than being wrong.)
 
 ## CSV import (ImportModal)
+
+`ImportModal` only picks the importer. The land one is `modals/import/` (`LandImportModal` + a component per step) over the pure rules in `lib/landImport.js` — `autoMap`, `buildImportContacts` (rows → contacts; takes the workspace's first status as an argument), `planLandImport` (add / add phones / skip). Workspace settings follow the same shape: `modals/workspace/` over `lib/workspaceSettings.js`.
 
 `parseCSVRaw` (`utils.js`) returns indexed rows for the column-mapping UI. `parseCSV` returns keyed objects. Duplicate detection uses Map-based lookups (O(n+m)) — do not revert to `.filter()` scan — over the corpus from `fetchDedupIndex(clientId)`, **not** over `contacts` (see above). Bulk inserts chunked at 500 rows.
 

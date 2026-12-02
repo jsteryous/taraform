@@ -48,6 +48,8 @@ jobs:
             echo "RLS proof credentials are configured."
           fi
 
+      # Class names exist, and every spacing/radius/font size is on the shared scale.
+      - run: npm run check-css -- --missing-only
       - run: npm run build
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
