@@ -25,15 +25,15 @@ export default function CallSetupModal({ open, onClose }) {
     <Modal open={open} onClose={onClose} title="Set up click-to-call" width="480px"
       footer={<button className="btn-primary" onClick={onClose}>Got it</button>}
     >
-      <p style={{ fontSize: 'var(--text-base)', color: 'var(--text)', marginBottom: '1rem' }}>
+      <p style={{ fontSize: 'var(--text-base)', color: 'var(--text)', marginBottom: 'var(--space-4)' }}>
         If a call window opened when you clicked the number, you're all set — close this.
         If nothing happened, your computer needs a one-time setup to hand calls to your phone:
       </p>
       <div className="field-label">{IS_MAC ? 'Mac + iPhone' : 'Windows'}</div>
-      <ol style={{ fontSize: 'var(--text-base)', color: 'var(--text)', lineHeight: 1.6, paddingLeft: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', margin: 0 }}>
+      <ol style={{ fontSize: 'var(--text-base)', color: 'var(--text)', lineHeight: 1.6, paddingLeft: 'var(--space-5)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', margin: 0 }}>
         {steps.map((s, i) => <li key={i}>{s}</li>)}
       </ol>
-      <p style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: 'var(--text-sm)', color: 'var(--text-muted)', marginTop: '1.25rem', marginBottom: 0 }}>
+      <p style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', fontSize: 'var(--text-sm)', color: 'var(--text-muted)', marginTop: 'var(--space-5)', marginBottom: 0 }}>
         <Smartphone size={14} style={{ flexShrink: 0 }} />
         On your phone, no setup is needed — opening taraform.org there and tapping a number dials right away.
       </p>

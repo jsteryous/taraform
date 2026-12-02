@@ -93,13 +93,13 @@ export default function ManageClientsModal({ open, onClose, onClientsChange }) {
     <Modal open={open} onClose={onClose} title="Workspace settings" width="740px">
       <div>
         {owned.length === 0 ? (
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>You don’t own a workspace.</p>
+          <p style={{ color: 'var(--text-muted)', fontSize: 'var(--text-base)' }}>You don’t own a workspace.</p>
         ) : owned.map(c => (
-          <div key={c.id} style={{ borderBottom: '1px solid var(--border)', paddingBottom: '0.75rem', marginBottom: '0.75rem' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', gap: '0.5rem', alignItems: 'center' }}>
+          <div key={c.id} style={{ borderBottom: '1px solid var(--border)', paddingBottom: 'var(--space-3)', marginBottom: 'var(--space-3)' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', gap: 'var(--space-2)', alignItems: 'center' }}>
               <div>
-                <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>{c.name}</div>
-                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontFamily: 'var(--mono)' }}>
+                <div style={{ fontWeight: 600, fontSize: 'var(--text-base)' }}>{c.name}</div>
+                <div style={{ fontSize: 'var(--text-sm)', color: 'var(--text-muted)', fontFamily: 'var(--mono)' }}>
                   {resolveConfig(c).terminology.contacts}
                 </div>
               </div>
@@ -108,7 +108,7 @@ export default function ManageClientsModal({ open, onClose, onClientsChange }) {
                 style={activeEditor === c.id ? { background: 'var(--accent)', color: 'white', borderColor: 'var(--accent)' } : {}}>
                 {activeEditor === c.id ? 'Close' : 'Configure'}
               </button>
-              <button className="btn-small btn-danger" onClick={() => handleDelete(c.id, c.name)} style={{ padding: '0.375rem 0.6rem' }}>×</button>
+              <button className="btn-small btn-danger" onClick={() => handleDelete(c.id, c.name)} style={{ padding: 'var(--space-1) var(--space-2)' }}>×</button>
             </div>
             {activeEditor === c.id && (
               <ClientEditor client={c} tab={editorTab} onTabChange={setEditorTab}
@@ -126,11 +126,11 @@ export default function ManageClientsModal({ open, onClose, onClientsChange }) {
 function ClientEditor({ client, tab, onTabChange, onSave, showToast }) {
   const EDITOR_TABS = { settings: 'Settings', fields: 'Custom Fields', members: 'Members' };
   return (
-    <div style={{ marginTop: '0.75rem', background: 'var(--bg)', borderRadius: '8px', border: '1px solid var(--border)', overflow: 'hidden' }}>
+    <div style={{ marginTop: 'var(--space-3)', background: 'var(--bg)', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border)', overflow: 'hidden' }}>
       <div style={{ display: 'flex', borderBottom: '1px solid var(--border)' }}>
         {Object.entries(EDITOR_TABS).map(([key, label]) => (
           <button key={key} onClick={() => onTabChange(key)} style={{
-            padding: '0.5rem 1rem', fontSize: '0.8rem', fontWeight: 600, background: 'none', border: 'none',
+            padding: 'var(--space-2) var(--space-4)', fontSize: 'var(--text-sm)', fontWeight: 600, background: 'none', border: 'none',
             borderBottom: tab === key ? '2px solid var(--accent)' : '2px solid transparent',
             color: tab === key ? 'var(--accent)' : 'var(--text-muted)', cursor: 'pointer', fontFamily: 'var(--sans)',
           }}>
@@ -138,7 +138,7 @@ function ClientEditor({ client, tab, onTabChange, onSave, showToast }) {
           </button>
         ))}
       </div>
-      <div style={{ padding: '1rem' }}>
+      <div style={{ padding: 'var(--space-4)' }}>
         {tab === 'settings' && <ViewConfig client={client} onSave={onSave} />}
         {tab === 'fields'   && <FieldEditor client={client} onSave={onSave} />}
         {tab === 'members'  && <MembersEditor client={client} showToast={showToast} />}
@@ -194,15 +194,15 @@ function ViewConfig({ client, onSave }) {
     });
   }
 
-  const sL = { fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px', color: 'var(--text-muted)', marginBottom: '0.5rem', fontFamily: 'var(--mono)' };
+  const sL = { fontSize: 'var(--text-xs)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px', color: 'var(--text-muted)', marginBottom: 'var(--space-2)', fontFamily: 'var(--mono)' };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
 
       {/* Preset loader */}
       <div>
         <div style={sL}>Load Preset</div>
-        <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
           {PRESET_TYPES.map(p => (
             <button key={p.value} className="btn-small" onClick={() => loadPreset(p.value)}
               style={type === p.value ? { background: 'rgba(59,130,246,0.15)', borderColor: 'rgba(59,130,246,0.5)', color: '#60a5fa' } : {}}>
@@ -215,14 +215,14 @@ function ViewConfig({ client, onSave }) {
       {/* Basic info */}
       <div>
         <div style={sL}>Basic Info</div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-2)' }}>
           <div className="form-group" style={{ margin: 0 }}>
-            <label style={{ fontSize: '0.75rem' }}>Client Name</label>
-            <input value={name} onChange={e => setName(e.target.value)} style={{ fontSize: '0.8rem' }} />
+            <label style={{ fontSize: 'var(--text-sm)' }}>Client Name</label>
+            <input value={name} onChange={e => setName(e.target.value)} style={{ fontSize: 'var(--text-sm)' }} />
           </div>
           <div className="form-group" style={{ margin: 0 }}>
-            <label style={{ fontSize: '0.75rem' }}>Contact Term</label>
-            <input value={term} onChange={e => setTerm(e.target.value)} placeholder="Contact / Customer / Lead" style={{ fontSize: '0.8rem' }} />
+            <label style={{ fontSize: 'var(--text-sm)' }}>Contact Term</label>
+            <input value={term} onChange={e => setTerm(e.target.value)} placeholder="Contact / Customer / Lead" style={{ fontSize: 'var(--text-sm)' }} />
           </div>
         </div>
       </div>
@@ -230,25 +230,25 @@ function ViewConfig({ client, onSave }) {
       {/* Statuses */}
       <div>
         <div style={sL}>Status Options</div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
           {statuses.map((s, i) => (
-            <div key={i} style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', gap: '0.4rem', alignItems: 'center' }}>
+            <div key={i} style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', gap: 'var(--space-2)', alignItems: 'center' }}>
               <input value={s.value} onChange={e => updateStatus(i, 'value', e.target.value)}
-                style={{ fontSize: '0.8rem', padding: '0.3rem 0.5rem', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '4px', color: 'var(--text)' }} />
+                style={{ fontSize: 'var(--text-sm)', padding: 'var(--space-1) var(--space-2)', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius-sm)', color: 'var(--text)' }} />
               <input type="color" value={s.color} onChange={e => updateStatus(i, 'color', e.target.value)}
-                style={{ width: '32px', height: '28px', border: 'none', borderRadius: '4px', cursor: 'pointer', background: 'none', padding: 0 }} />
-              <button className="btn-small btn-danger" onClick={() => removeStatus(i)} style={{ padding: '0.2rem 0.4rem' }}>×</button>
+                style={{ width: '32px', height: '28px', border: 'none', borderRadius: 'var(--radius-sm)', cursor: 'pointer', background: 'none', padding: 0 }} />
+              <button className="btn-small btn-danger" onClick={() => removeStatus(i)} style={{ padding: 'var(--space-1) var(--space-2)' }}>×</button>
             </div>
           ))}
-          <button className="btn-small" onClick={addStatus} style={{ alignSelf: 'flex-start', marginTop: '0.25rem' }}>+ Add Status</button>
+          <button className="btn-small" onClick={addStatus} style={{ alignSelf: 'flex-start', marginTop: 'var(--space-1)' }}>+ Add Status</button>
         </div>
       </div>
 
       {/* Stats pills */}
       <div>
         <div style={sL}>Stats Bar</div>
-        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.5rem' }}>Which counts show at the top of the list.</div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
+        <div style={{ fontSize: 'var(--text-sm)', color: 'var(--text-muted)', marginBottom: 'var(--space-2)' }}>Which counts show at the top of the list.</div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
           <Chip active={pills.some(p => p.status === null)} label="Total" onChange={() => togglePill(null)} />
           {statuses.map(s => (
             <Chip key={s.value} active={pills.some(p => p.status === s.value)} label={s.value} color={s.color} onChange={() => togglePill(s.value)} />
@@ -259,7 +259,7 @@ function ViewConfig({ client, onSave }) {
       {/* Tabs */}
       <div>
         <div style={sL}>Contact Detail Tabs</div>
-        <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
           {ALL_TABS.map(t => <Chip key={t} active={tabs.includes(t)} label={TAB_LABELS[t]} onChange={() => toggleTab(t)} />)}
         </div>
       </div>
@@ -267,7 +267,7 @@ function ViewConfig({ client, onSave }) {
       {/* Sidebar fields */}
       <div>
         <div style={sL}>Sidebar Fields</div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
           {ALL_FIELDS.map(f => <Chip key={f} active={fields.includes(f)} label={FIELD_LABELS[f]} onChange={() => toggleField(f)} />)}
         </div>
       </div>
@@ -275,7 +275,7 @@ function ViewConfig({ client, onSave }) {
       {/* List columns */}
       <div>
         <div style={sL}>List Columns</div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
           {ALL_COLUMNS.map(c => <Chip key={c} active={columns.includes(c)} label={COLUMN_LABELS[c]} onChange={() => toggleColumn(c)} />)}
         </div>
       </div>
@@ -288,7 +288,7 @@ function ViewConfig({ client, onSave }) {
 function Chip({ active, label, color, onChange }) {
   return (
     <button onClick={onChange} style={{
-      padding: '0.3rem 0.7rem', borderRadius: '20px', fontSize: '0.75rem', fontWeight: 500,
+      padding: 'var(--space-1) var(--space-3)', borderRadius: 'var(--radius-pill)', fontSize: 'var(--text-sm)', fontWeight: 500,
       cursor: 'pointer', fontFamily: 'var(--sans)', transition: 'all 0.15s',
       background: active ? (color ? `${color}22` : 'rgba(59,130,246,0.15)') : 'var(--surface)',
       border: `1px solid ${active ? (color || 'rgba(59,130,246,0.5)') : 'var(--border)'}`,
@@ -340,23 +340,23 @@ function MembersEditor({ client, showToast }) {
     }
   }
 
-  const sL = { fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px', color: 'var(--text-muted)', marginBottom: '0.5rem', fontFamily: 'var(--mono)' };
+  const sL = { fontSize: 'var(--text-xs)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px', color: 'var(--text-muted)', marginBottom: 'var(--space-2)', fontFamily: 'var(--mono)' };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
       {confirmDialog}
       <div>
         <div style={sL}>Current Members</div>
         {members.length === 0 ? (
-          <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>No members yet.</div>
+          <div style={{ fontSize: 'var(--text-sm)', color: 'var(--text-muted)' }}>No members yet.</div>
         ) : members.map(m => (
-          <div key={m.user_id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.4rem 0', borderBottom: '1px solid var(--border)', fontSize: '0.85rem' }}>
+          <div key={m.user_id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 'var(--space-2) 0', borderBottom: '1px solid var(--border)', fontSize: 'var(--text-base)' }}>
             <div>
               <span style={{ color: 'var(--text)' }}>{m.email || m.user_id}</span>
-              <span style={{ marginLeft: '0.5rem', fontSize: '0.7rem', fontFamily: 'var(--mono)', color: m.role === 'owner' ? 'var(--accent)' : 'var(--text-muted)', textTransform: 'uppercase' }}>{m.role}</span>
+              <span style={{ marginLeft: 'var(--space-2)', fontSize: 'var(--text-xs)', fontFamily: 'var(--mono)', color: m.role === 'owner' ? 'var(--accent)' : 'var(--text-muted)', textTransform: 'uppercase' }}>{m.role}</span>
             </div>
             {m.role !== 'owner' && (
-              <button className="btn-small btn-danger" onClick={() => handleRemove(m.user_id, m.email)} style={{ padding: '0.2rem 0.5rem' }}>Remove</button>
+              <button className="btn-small btn-danger" onClick={() => handleRemove(m.user_id, m.email)} style={{ padding: 'var(--space-1) var(--space-2)' }}>Remove</button>
             )}
           </div>
         ))}
@@ -364,20 +364,20 @@ function MembersEditor({ client, showToast }) {
 
       <div>
         <div style={sL}>Invite by Email</div>
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
+        <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
           <input
             type="email"
             value={inviteEmail}
             onChange={e => setInviteEmail(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && handleInvite()}
             placeholder="user@example.com"
-            style={{ flex: 1, fontSize: '0.85rem' }}
+            style={{ flex: 1, fontSize: 'var(--text-base)' }}
           />
           <button className="btn-primary btn-small" onClick={handleInvite} disabled={loading}>
             {loading ? '…' : 'Add'}
           </button>
         </div>
-        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.35rem' }}>
+        <div style={{ fontSize: 'var(--text-sm)', color: 'var(--text-muted)', marginTop: 'var(--space-1)' }}>
           User must already have a Taraform account.
         </div>
       </div>
@@ -411,20 +411,20 @@ function FieldEditor({ client, onSave }) {
 
   return (
     <div>
-      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.75rem' }}>
-        These appear on every contact sidebar. Keys become template variables: <code style={{ background: 'var(--surface)', padding: '0.1rem 0.3rem', borderRadius: '3px' }}>{'{{key}}'}</code>
+      <div style={{ fontSize: 'var(--text-sm)', color: 'var(--text-muted)', marginBottom: 'var(--space-3)' }}>
+        These appear on every contact sidebar. Keys become template variables: <code style={{ background: 'var(--surface)', padding: '0.1rem var(--space-1)', borderRadius: 'var(--radius-sm)' }}>{'{{key}}'}</code>
       </div>
-      {defs.length === 0 && <div style={{ color: 'var(--text-muted)', fontSize: '0.8rem', marginBottom: '0.5rem' }}>No custom fields yet.</div>}
+      {defs.length === 0 && <div style={{ color: 'var(--text-muted)', fontSize: 'var(--text-sm)', marginBottom: 'var(--space-2)' }}>No custom fields yet.</div>}
       {defs.map((def, i) => (
-        <div key={i} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: '0.5rem', marginBottom: '0.5rem', alignItems: 'center' }}>
+        <div key={i} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: 'var(--space-2)', marginBottom: 'var(--space-2)', alignItems: 'center' }}>
           <input value={def.label} onChange={e => updateLabel(i, e.target.value)} placeholder="Label (e.g. Acreage)"
-            style={{ padding: '0.4rem 0.6rem', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '5px', color: 'var(--text)', fontSize: '0.8rem' }} />
+            style={{ padding: 'var(--space-2) var(--space-2)', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius-sm)', color: 'var(--text)', fontSize: 'var(--text-sm)' }} />
           <input value={def.key} onChange={e => updateKey(i, e.target.value)} placeholder="key_name"
-            style={{ padding: '0.4rem 0.6rem', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '5px', color: 'var(--text-muted)', fontSize: '0.8rem', fontFamily: 'var(--mono)' }} />
-          <button className="btn-small btn-danger" onClick={() => remove(i)} style={{ padding: '0.3rem 0.5rem' }}>×</button>
+            style={{ padding: 'var(--space-2) var(--space-2)', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius-sm)', color: 'var(--text-muted)', fontSize: 'var(--text-sm)', fontFamily: 'var(--mono)' }} />
+          <button className="btn-small btn-danger" onClick={() => remove(i)} style={{ padding: 'var(--space-1) var(--space-2)' }}>×</button>
         </div>
       ))}
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '0.5rem' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 'var(--space-2)' }}>
         <button className="btn-small" onClick={add}>+ Add Field</button>
         <button className="btn-small btn-primary" onClick={handleSave}>Save Fields</button>
       </div>

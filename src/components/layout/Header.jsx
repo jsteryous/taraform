@@ -145,7 +145,7 @@ export default function Header({ onAddContact, onImport, onExport, onDashboard, 
 
         <div className="header-bottom">
           <div className="header-actions">
-            <button className="btn-primary" onClick={onAddContact} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><Plus size={14} /> Add Contact</button>
+            <button className="btn-primary" onClick={onAddContact} style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}><Plus size={14} /> Add Contact</button>
             <button onClick={onImport}>Import CSV</button>
             <button onClick={onExport} title={filtered ? 'Exports all contacts matching your current filters' : 'Exports all contacts for this client'}>
               {currentClientId && totalCount > 0
@@ -153,7 +153,7 @@ export default function Header({ onAddContact, onImport, onExport, onDashboard, 
                 : 'Export All'}
             </button>
             <button onClick={onDashboard}
-              style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', ...(dashboardActive ? { background: 'color-mix(in srgb, var(--accent) 15%, transparent)', borderColor: 'color-mix(in srgb, var(--accent) 50%, transparent)', color: 'var(--accent)' } : {}) }}>
+              style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', ...(dashboardActive ? { background: 'color-mix(in srgb, var(--accent) 15%, transparent)', borderColor: 'color-mix(in srgb, var(--accent) 50%, transparent)', color: 'var(--accent)' } : {}) }}>
               <LayoutDashboard size={14} /> Dashboard
             </button>
           </div>

@@ -276,7 +276,7 @@ export default function ContactDetail({ onClose }) {
         <div className="contact-info-sidebar">
 
           {/* Name */}
-          <div style={{ marginBottom: '1rem' }}>
+          <div style={{ marginBottom: 'var(--space-4)' }}>
             {draft.kind === 'company' ? (
               <input
                 value={draft.firstName || ''}
@@ -293,7 +293,7 @@ export default function ContactDetail({ onClose }) {
               onBlur={e => update('firstName', e.target.value)}
               placeholder="First name"
               className="inline-input name-input"
-              style={{ marginBottom: '0.25rem' }}
+              style={{ marginBottom: 'var(--space-1)' }}
             />
             <input
               value={draft.lastName || ''}
@@ -307,7 +307,7 @@ export default function ContactDetail({ onClose }) {
           </div>
 
           {/* Status */}
-          <div style={{ marginBottom: '1rem' }}>
+          <div style={{ marginBottom: 'var(--space-4)' }}>
             <div className="field-label">Status</div>
             <Select value={draft.status || 'New Lead'} onChange={handleStatusChange} options={STATUSES} emptyLabel={null} />
           </div>
@@ -317,13 +317,13 @@ export default function ContactDetail({ onClose }) {
               cadence. The auto rule (Contacted + stale notes) can still mark Due without a
               date. Presets save immediately, like quick notes. */}
           {draft.kind === 'company' ? (
-          <div style={{ marginBottom: '1rem' }}>
+          <div style={{ marginBottom: 'var(--space-4)' }}>
             <div className="field-label">Follow-up</div>
             <div className="followup-next">Set on each person. A note with anyone here counts as contact with the company.</div>
           </div>
           ) : (
-          <div style={{ marginBottom: '1rem' }}>
-            <div className="field-label" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+          <div style={{ marginBottom: 'var(--space-4)' }}>
+            <div className="field-label" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
               Follow-up
               {followUpDue && <span className="followup-due-badge">Due</span>}
             </div>
@@ -337,7 +337,7 @@ export default function ContactDetail({ onClose }) {
               onChange={e => setDraft(d => ({ ...d, followUpOn: e.target.value || null }))}
               onBlur={e => update('followUpOn', e.target.value || null)}
             />
-            <div style={{ display: 'flex', gap: '0.3rem', marginTop: '0.35rem', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: 'var(--space-1)', marginTop: 'var(--space-1)', flexWrap: 'wrap' }}>
               {[['1w', 7], ['2w', 14], ['1m', 30], ['3m', 90]].map(([label, days]) => (
                 <button key={label} type="button" className="btn-small"
                   onClick={() => update('followUpOn', followUpPreset(days))}>{label}</button>
@@ -373,7 +373,7 @@ export default function ContactDetail({ onClose }) {
 
           {/* Lead Source */}
           {cfg.leadSourceOptions?.length > 0 && (
-            <div style={{ marginBottom: '1rem' }}>
+            <div style={{ marginBottom: 'var(--space-4)' }}>
               <div className="field-label">Lead Source</div>
               <Select value={draft.leadSource || ''} onChange={v => update('leadSource', v)} options={cfg.leadSourceOptions} />
             </div>
@@ -382,7 +382,7 @@ export default function ContactDetail({ onClose }) {
           {/* Phones — blue panel so it's findable at a glance when keying
               in numbers from another screen (e.g. Forewarn) */}
           <div className="phone-section">
-            <div className="field-label" style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+            <div className="field-label" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)' }}>
               Phones
               <button className="copy-btn" onClick={() => setShowCallHelp(true)} title="Set up click-to-call"><HelpCircle size={12} /></button>
             </div>
@@ -390,7 +390,7 @@ export default function ContactDetail({ onClose }) {
               const isBad = (draft.badPhones || []).includes(normalizePhone(p));
               const isVerified = (draft.verifiedPhones || []).includes(normalizePhone(p));
               return (
-              <div key={i} style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', marginBottom: '0.35rem' }}>
+              <div key={i} style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center', marginBottom: 'var(--space-1)' }}>
                 {(editingPhone === i || !p) ? (
                   <>
                     <input type="tel" value={p} placeholder="(864) 555-1234"
@@ -431,9 +431,9 @@ export default function ContactDetail({ onClose }) {
           </div>
 
           {/* Email */}
-          <div style={{ marginBottom: '1rem' }}>
+          <div style={{ marginBottom: 'var(--space-4)' }}>
             <div className="field-label">Email</div>
-            <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
+            <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center' }}>
               <input type="email" value={draft.email || ''} placeholder="—"
                 className="inline-input" style={{ flex: 1 }}
                 onChange={e => setDraft(d => ({ ...d, email: e.target.value }))}
@@ -447,7 +447,7 @@ export default function ContactDetail({ onClose }) {
 
           {/* County */}
           {visibleFields.includes('county') && (
-            <div style={{ marginBottom: '1rem' }}>
+            <div style={{ marginBottom: 'var(--space-4)' }}>
               <div className="field-label">County</div>
               <input value={draft.county || ''} className="inline-input"
                 onChange={e => setDraft(d => ({ ...d, county: e.target.value }))}
@@ -459,12 +459,12 @@ export default function ContactDetail({ onClose }) {
 
           {/* Tax Map IDs */}
           {visibleFields.includes('taxMapIds') && (
-            <div style={{ marginBottom: '1rem' }}>
+            <div style={{ marginBottom: 'var(--space-4)' }}>
               <div className="field-label">Tax Map IDs</div>
               {/* No filter(Boolean) here: the row "Add Tax ID" appends is empty,
                   and filtering would both hide it and shift row indices */}
               {(draft.taxMapIds || []).map((t, i) => (
-                <div key={i} style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', marginBottom: '0.35rem' }}>
+                <div key={i} style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center', marginBottom: 'var(--space-1)' }}>
                   <input value={t} className="inline-input" style={{ flex: 1 }}
                     onChange={e => {
                       const arr = [...(draft.taxMapIds || [])];
@@ -484,7 +484,7 @@ export default function ContactDetail({ onClose }) {
 
           {/* Acreage */}
           {visibleFields.includes('acreage') && (
-            <div style={{ marginBottom: '1rem' }}>
+            <div style={{ marginBottom: 'var(--space-4)' }}>
               <div className="field-label">Acreage</div>
               <input value={draft.acreage || ''} className="inline-input"
                 onChange={e => setDraft(d => ({ ...d, acreage: e.target.value }))}
@@ -497,7 +497,7 @@ export default function ContactDetail({ onClose }) {
           {/* A company's street address. Coordinates for the map are derived from it on the
               server; this only says where that stands. */}
           {cfg.companies && draft.kind === 'company' && (
-            <div style={{ marginBottom: '1rem' }}>
+            <div style={{ marginBottom: 'var(--space-4)' }}>
               <div className="field-label">Address</div>
               <input value={draft.address || ''} className="inline-input"
                 placeholder="Street, city, state ZIP"
@@ -519,7 +519,7 @@ export default function ContactDetail({ onClose }) {
             <div className="sidebar-section">
 
               {visibleFields.includes('ownerAddress') && (
-                <div style={{ marginBottom: '1rem' }}>
+                <div style={{ marginBottom: 'var(--space-4)' }}>
                   <div className="field-label">Owner Address</div>
                   <input value={draft.ownerAddress || ''} className="inline-input"
                     onChange={e => setDraft(d => ({ ...d, ownerAddress: e.target.value }))}
@@ -530,10 +530,10 @@ export default function ContactDetail({ onClose }) {
               )}
 
               {visibleFields.includes('propertyAddresses') && (
-                <div style={{ marginBottom: '1rem' }}>
+                <div style={{ marginBottom: 'var(--space-4)' }}>
                   <div className="field-label">Property Addresses</div>
                   {(draft.propertyAddresses || []).map((a, i) => (
-                    <div key={i} style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', marginBottom: '0.35rem' }}>
+                    <div key={i} style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center', marginBottom: 'var(--space-1)' }}>
                       <input value={a} className="inline-input" style={{ flex: 1 }}
                         onChange={e => {
                           const arr = [...(draft.propertyAddresses || [])];
@@ -560,7 +560,7 @@ export default function ContactDetail({ onClose }) {
             return (
               <div className="sidebar-section">
                 {fieldDefs.map(def => (
-                  <div key={def.key} style={{ marginBottom: '1rem' }}>
+                  <div key={def.key} style={{ marginBottom: 'var(--space-4)' }}>
                     <div className="field-label">{def.label}</div>
                     <input value={draft.customFields?.[def.key] || ''} placeholder="—"
                       className="inline-input"
@@ -570,7 +570,7 @@ export default function ContactDetail({ onClose }) {
                   </div>
                 ))}
                 {adHocKeys.map(key => (
-                  <div key={key} style={{ marginBottom: '1rem' }}>
+                  <div key={key} style={{ marginBottom: 'var(--space-4)' }}>
                     <div className="field-label">{key.replace(/_/g, ' ')}</div>
                     <input value={draft.customFields?.[key] || ''} placeholder="—"
                       className="inline-input"

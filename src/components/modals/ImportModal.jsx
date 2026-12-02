@@ -313,9 +313,9 @@ function LandImportModal({ open, onClose }) {
     >
       {/* Step 1: Upload */}
       {step === 'upload' && (
-        <div style={{ textAlign: 'center', padding: '2rem 1rem' }}>
-          <div style={{ marginBottom: '1rem', color: 'var(--text-muted)' }}><FileText size={48} strokeWidth={1.5} /></div>
-          <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem', fontSize: '0.875rem' }}>
+        <div style={{ textAlign: 'center', padding: 'var(--space-8) var(--space-4)' }}>
+          <div style={{ marginBottom: 'var(--space-4)', color: 'var(--text-muted)' }}><FileText size={48} strokeWidth={1.5} /></div>
+          <p style={{ color: 'var(--text-muted)', marginBottom: 'var(--space-6)', fontSize: 'var(--text-base)' }}>
             Upload a CSV file. Column headers will be auto-detected where possible.
           </p>
           <input ref={fileRef} type="file" accept=".csv" onChange={handleFile} style={{ display: 'none' }} />
@@ -326,12 +326,12 @@ function LandImportModal({ open, onClose }) {
       {/* Step 2: Column mapping */}
       {step === 'map' && (
         <div>
-          <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '1.25rem' }}>
+          <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-muted)', marginBottom: 'var(--space-5)' }}>
             {rows.length} rows detected. Map your CSV columns to Taraform fields.
           </p>
 
           {/* Core fields */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-3)' }}>
             {CORE_FIELDS.map(field => (
               <div key={field} className="form-group">
                 <label>{FIELD_LABELS[field]}</label>
@@ -348,11 +348,11 @@ function LandImportModal({ open, onClose }) {
 
           {/* Client custom fields */}
           {fieldDefs.length > 0 && (
-            <div style={{ marginTop: '1.25rem' }}>
-              <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '0.75rem' }}>
+            <div style={{ marginTop: 'var(--space-5)' }}>
+              <div style={{ fontSize: 'var(--text-sm)', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 'var(--space-3)' }}>
                 Custom Fields
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-3)' }}>
                 {fieldDefs.map(def => (
                   <div key={def.key} className="form-group">
                     <label>{def.label}</label>
@@ -370,37 +370,37 @@ function LandImportModal({ open, onClose }) {
           )}
 
           {/* Extra ad-hoc field mappings */}
-          <div style={{ marginTop: '1.25rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-              <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+          <div style={{ marginTop: 'var(--space-5)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--space-2)' }}>
+              <div style={{ fontSize: 'var(--text-sm)', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                 Additional Fields
               </div>
               <button
-                style={{ fontSize: '0.75rem', padding: '0.2rem 0.6rem', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: '4px', cursor: 'pointer', color: 'var(--text-muted)' }}
+                style={{ fontSize: 'var(--text-sm)', padding: 'var(--space-1) var(--space-2)', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'var(--radius-sm)', cursor: 'pointer', color: 'var(--text-muted)' }}
                 onClick={() => setExtraMappings(m => [...m, { label: '', colIndex: undefined }])}
               >
                 + Add field
               </button>
             </div>
             {extraMappings.map((em, i) => (
-              <div key={i} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: '0.5rem', marginBottom: '0.5rem', alignItems: 'center' }}>
+              <div key={i} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: 'var(--space-2)', marginBottom: 'var(--space-2)', alignItems: 'center' }}>
                 <input
                   placeholder="Field name"
                   value={em.label}
                   onChange={e => setExtraMappings(m => m.map((x, j) => j === i ? { ...x, label: e.target.value } : x))}
-                  style={{ padding: '0.35rem 0.5rem', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: '4px', color: 'var(--text)', fontSize: '0.8rem' }}
+                  style={{ padding: 'var(--space-1) var(--space-2)', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'var(--radius-sm)', color: 'var(--text)', fontSize: 'var(--text-sm)' }}
                 />
                 <select
                   value={em.colIndex !== undefined ? em.colIndex : ''}
                   onChange={e => setExtraMappings(m => m.map((x, j) => j === i ? { ...x, colIndex: e.target.value === '' ? undefined : parseInt(e.target.value) } : x))}
-                  style={{ padding: '0.35rem 0.5rem', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: '4px', color: 'var(--text)', fontSize: '0.8rem' }}
+                  style={{ padding: 'var(--space-1) var(--space-2)', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'var(--radius-sm)', color: 'var(--text)', fontSize: 'var(--text-sm)' }}
                 >
                   <option value="">— Column —</option>
                   {headers.map((h, idx) => <option key={idx} value={idx}>{h || `Column ${idx+1}`}</option>)}
                 </select>
                 <button
                   onClick={() => setExtraMappings(m => m.filter((_, j) => j !== i))}
-                  style={{ padding: '0.25rem 0.5rem', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', fontSize: '1rem', lineHeight: 1 }}
+                  style={{ padding: 'var(--space-1) var(--space-2)', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', fontSize: 'var(--text-md)', lineHeight: 1 }}
                 >
                   ×
                 </button>
@@ -410,22 +410,22 @@ function LandImportModal({ open, onClose }) {
 
           {/* Sample preview */}
           {rows.length > 0 && (
-            <div style={{ marginTop: '1.25rem', padding: '0.75rem', background: 'var(--bg)', borderRadius: '6px', fontSize: '0.8rem' }}>
-              <div style={{ color: 'var(--text-muted)', marginBottom: '0.5rem', fontWeight: 600 }}>Sample row:</div>
+            <div style={{ marginTop: 'var(--space-5)', padding: 'var(--space-3)', background: 'var(--bg)', borderRadius: 'var(--radius)', fontSize: 'var(--text-sm)' }}>
+              <div style={{ color: 'var(--text-muted)', marginBottom: 'var(--space-2)', fontWeight: 600 }}>Sample row:</div>
               {CORE_FIELDS.filter(f => mapping[f] !== undefined).map(f => (
-                <div key={f} style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.2rem' }}>
+                <div key={f} style={{ display: 'flex', gap: 'var(--space-2)', marginBottom: 'var(--space-1)' }}>
                   <span style={{ color: 'var(--text-muted)', minWidth: '130px' }}>{FIELD_LABELS[f]}:</span>
                   <span style={{ color: 'var(--text)' }}>{rows[0]?.[mapping[f]] || '—'}</span>
                 </div>
               ))}
               {fieldDefs.filter(def => customMapping[def.key] !== undefined).map(def => (
-                <div key={def.key} style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.2rem' }}>
+                <div key={def.key} style={{ display: 'flex', gap: 'var(--space-2)', marginBottom: 'var(--space-1)' }}>
                   <span style={{ color: 'var(--text-muted)', minWidth: '130px' }}>{def.label}:</span>
                   <span style={{ color: 'var(--text)' }}>{rows[0]?.[customMapping[def.key]] || '—'}</span>
                 </div>
               ))}
               {extraMappings.filter(em => em.label && em.colIndex !== undefined).map((em, i) => (
-                <div key={i} style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.2rem' }}>
+                <div key={i} style={{ display: 'flex', gap: 'var(--space-2)', marginBottom: 'var(--space-1)' }}>
                   <span style={{ color: 'var(--text-muted)', minWidth: '130px' }}>{em.label}:</span>
                   <span style={{ color: 'var(--text)' }}>{rows[0]?.[em.colIndex] || '—'}</span>
                 </div>
@@ -439,41 +439,41 @@ function LandImportModal({ open, onClose }) {
       {step === 'preview' && preview && (
         <div>
           {/* Summary cards */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.75rem', marginBottom: '1.5rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 'var(--space-3)', marginBottom: 'var(--space-6)' }}>
             {[
               { label: 'New contacts', count: preview.toAdd.length, color: 'var(--success)' },
               { label: 'Phone updates', count: preview.toUpdate.length, color: 'var(--accent)' },
               { label: 'Skipped (dupes)', count: preview.toSkip.length, color: 'var(--text-muted)' },
             ].map(({ label, count, color }) => (
-              <div key={label} style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: '8px', padding: '0.875rem', textAlign: 'center' }}>
+              <div key={label} style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', padding: 'var(--space-3)', textAlign: 'center' }}>
                 <div style={{ fontSize: '1.75rem', fontWeight: 700, color }}>{count}</div>
-                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>{label}</div>
+                <div style={{ fontSize: 'var(--text-sm)', color: 'var(--text-muted)', marginTop: 'var(--space-1)' }}>{label}</div>
               </div>
             ))}
           </div>
 
           {/* Details */}
           {preview.toUpdate.length > 0 && (
-            <div style={{ marginBottom: '1rem' }}>
-              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '0.5rem' }}>Phone updates</div>
+            <div style={{ marginBottom: 'var(--space-4)' }}>
+              <div style={{ fontSize: 'var(--text-sm)', fontWeight: 700, color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 'var(--space-2)' }}>Phone updates</div>
               {preview.toUpdate.slice(0, 5).map(({ existing, newPhones }, i) => (
-                <div key={i} style={{ fontSize: '0.8rem', padding: '0.35rem 0', borderBottom: '1px solid var(--border)', color: 'var(--text-muted)' }}>
+                <div key={i} style={{ fontSize: 'var(--text-sm)', padding: 'var(--space-1) 0', borderBottom: '1px solid var(--border)', color: 'var(--text-muted)' }}>
                   {existing.firstName} {existing.lastName} — adding {newPhones.join(', ')}
                 </div>
               ))}
-              {preview.toUpdate.length > 5 && <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.35rem' }}>+{preview.toUpdate.length - 5} more</div>}
+              {preview.toUpdate.length > 5 && <div style={{ fontSize: 'var(--text-sm)', color: 'var(--text-muted)', marginTop: 'var(--space-1)' }}>+{preview.toUpdate.length - 5} more</div>}
             </div>
           )}
 
           {preview.toSkip.length > 0 && (
             <div>
-              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '0.5rem' }}>Skipped duplicates</div>
+              <div style={{ fontSize: 'var(--text-sm)', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 'var(--space-2)' }}>Skipped duplicates</div>
               {preview.toSkip.slice(0, 5).map(({ incoming }, i) => (
-                <div key={i} style={{ fontSize: '0.8rem', padding: '0.35rem 0', borderBottom: '1px solid var(--border)', color: 'var(--text-muted)' }}>
+                <div key={i} style={{ fontSize: 'var(--text-sm)', padding: 'var(--space-1) 0', borderBottom: '1px solid var(--border)', color: 'var(--text-muted)' }}>
                   {incoming.firstName} {incoming.lastName} — already exists
                 </div>
               ))}
-              {preview.toSkip.length > 5 && <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.35rem' }}>+{preview.toSkip.length - 5} more</div>}
+              {preview.toSkip.length > 5 && <div style={{ fontSize: 'var(--text-sm)', color: 'var(--text-muted)', marginTop: 'var(--space-1)' }}>+{preview.toSkip.length - 5} more</div>}
             </div>
           )}
         </div>

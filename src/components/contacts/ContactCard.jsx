@@ -26,7 +26,7 @@ const ContactCard = memo(function ContactCard({ contact, selected, onSelect, onC
       }}
     >
       {/* Dynamic color status bar */}
-      <div style={{ width: '4px', alignSelf: 'stretch', borderRadius: '0 2px 2px 0', flexShrink: 0, background: barColor }} />
+      <div style={{ width: '4px', alignSelf: 'stretch', borderRadius: '0 var(--radius-sm) var(--radius-sm) 0', flexShrink: 0, background: barColor }} />
 
       <input
         type="checkbox"

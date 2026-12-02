@@ -346,7 +346,7 @@ export default function ContactList({ onView, onExport }) {
           <input type="text" className="search"
             placeholder="Search by name, phone, address, tax map ID…"
             value={search} onChange={e => setFilterSearch(e.target.value)}
-            style={{ width: '100%', paddingLeft: '2.25rem', paddingRight: search ? '2rem' : '1rem' }}
+            style={{ width: '100%', paddingLeft: 'var(--space-8)', paddingRight: search ? '2rem' : '1rem' }}
           />
           {search && <button onClick={() => setFilterSearch('')} style={{ position: 'absolute', right: '0.75rem', background: 'none', border: 'none', color: 'rgba(99,160,255,0.7)', cursor: 'pointer', display: 'flex', alignItems: 'center', padding: 0, zIndex: 1 }}><X size={14} /></button>}
         </div>
@@ -515,7 +515,7 @@ export default function ContactList({ onView, onExport }) {
       {/* Bulk actions */}
       {selected.size > 0 && (
         <div className="bulk-bar">
-          <span style={{ fontSize: '0.875rem', color: '#60a5fa', fontWeight: 500 }}>{selected.size} selected</span>
+          <span style={{ fontSize: 'var(--text-base)', color: '#60a5fa', fontWeight: 500 }}>{selected.size} selected</span>
           <button className="btn-small" onClick={() => { onExport(contacts.filter(c => selected.has(c.id))); }}>Export Selected</button>
           <button className="btn-small btn-danger" onClick={deleteSelected}>Delete</button>
           <button className="btn-small" onClick={() => setSelected(new Set())}>Clear</button>
@@ -524,7 +524,7 @@ export default function ContactList({ onView, onExport }) {
 
       {/* Select all */}
       <div className="select-all-row">
-        <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.8rem', color: 'var(--text-muted)', cursor: 'pointer' }}>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', fontSize: 'var(--text-sm)', color: 'var(--text-muted)', cursor: 'pointer' }}>
           <input ref={selectAllRef} type="checkbox" checked={selected.size === contacts.length && contacts.length > 0} onChange={toggleSelectAll} />
           Select all {contacts.length}
         </label>
@@ -566,11 +566,11 @@ export default function ContactList({ onView, onExport }) {
             {/* Pages load as you scroll; this only says so. A failed page leaves the
                 button as the way to retry, since scrolling at the bottom won't refire. */}
             {contacts.length < totalCount && (
-              <div style={{ textAlign: 'center', padding: '1rem' }}>
+              <div style={{ textAlign: 'center', padding: 'var(--space-4)' }}>
                 <button
                   onClick={loadNextPage}
                   disabled={loadingContacts}
-                  style={{ fontSize: '0.8rem', color: 'var(--text-muted)', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '6px', padding: '0.5rem 1.25rem', cursor: 'pointer' }}
+                  style={{ fontSize: 'var(--text-sm)', color: 'var(--text-muted)', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius)', padding: 'var(--space-2) var(--space-5)', cursor: 'pointer' }}
                 >
                   {loadingContacts ? 'Loading…' : `Load more (${totalCount - contacts.length} remaining)`}
                 </button>
