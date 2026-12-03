@@ -8,6 +8,7 @@ import { supabase } from '../lib/supabase';
 import { ArrowLeft, CalendarClock } from 'lucide-react';
 import OutreachCards from './OutreachCards';
 import VisitDayCard from './VisitDayCard';
+import WhereToBeCard from './WhereToBeCard';
 // Lazy: the map library is only downloaded by workspaces that show the map.
 const CompanyMap = lazy(() => import('./CompanyMap'));
 
@@ -107,13 +108,14 @@ export default function Dashboard({ onClose, onViewContact }) {
   const noun = n => (n !== 1 ? cfg.terminology.contacts : cfg.terminology.contact).toLowerCase();
 
   return (
-    <div className="dash">
+    <div className={cfg.events ? 'dash dash-wide' : 'dash'}>
       <div className="dash-header">
         <button type="button" className="dash-back" onClick={onClose}><ArrowLeft size={14} /> Back</button>
         <h2 className="dash-title">Dashboard</h2>
         <span className="dash-user">{user?.email}</span>
       </div>
 
+      <div className="dash-columns">
       <div className="dash-stack">
 
         {/* ── My activity (notes I logged) — first thing on the page ── */}
@@ -199,6 +201,14 @@ export default function Dashboard({ onClose, onViewContact }) {
           </Suspense>
         )}
 
+      </div>
+
+      {/* Right column on wide screens; below everything on narrow ones. */}
+      {cfg.events && (
+        <div className="dash-stack dash-side">
+          <WhereToBeCard clientId={currentClientId} />
+        </div>
+      )}
       </div>
     </div>
   );

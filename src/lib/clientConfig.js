@@ -119,6 +119,9 @@ export const BANKING_CONFIG = {
   companies: true,
   // Connections & Ways In: the contact page's third column (PLAN.md). Banking only for now.
   connections: true,
+  // "Where to Be": upcoming events on the Dashboard, written weekly by a Claude routine
+  // (db/20261203_where_to_be.sql) through the workspace's feed token.
+  events: true,
   terminology: { contact: 'Contact', contacts: 'Contacts' },
   leadSourceOptions: [],
   contactMethodOptions: [],
