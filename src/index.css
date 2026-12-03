@@ -2005,7 +2005,6 @@ input::placeholder { color: var(--text-muted); }
 @media (min-width: 1200px) {
     .dash-columns { display: grid; grid-template-columns: minmax(0, 1fr) 360px; align-items: start; }
     .dash-columns > .dash-stack:first-child { max-width: 960px; }
-    .dash-side { position: sticky; top: var(--space-4); }
 }
 /* Where to Be (WhereToBeCard.jsx): events grouped by day. */
 .wtb-day { border-top: 1px solid var(--border); padding-top: var(--space-3); margin-top: var(--space-3); }
