@@ -3,7 +3,8 @@ import { supabase } from './supabase';
 // "Where to Be": upcoming events for a workspace (db/20261203_where_to_be.sql). A weekly
 // Claude routine writes the rows through a feed token; the app only reads them and hides
 // the ones a member marks "not for us". Hidden rows stay in the table so the routine sees
-// them and doesn't add them back.
+// them and doesn't add them back. `confirmed = false` marks a lead the routine saw only in a
+// search result, not on the event's own page (db/20261203_where_to_be_unconfirmed.sql).
 
 export const EVENT_WINDOW_DAYS = 21;
 
@@ -14,7 +15,7 @@ export async function fetchUpcomingEvents(clientId, now = new Date()) {
   const to = new Date(now.getTime() + EVENT_WINDOW_DAYS * 86400000).toISOString();
   const { data, error } = await supabase
     .from('events')
-    .select('id,title,starts_at,ends_at,host,venue,url,why,last_seen_at')
+    .select('id,title,starts_at,ends_at,host,venue,url,why,confirmed,last_seen_at')
     .eq('client_id', clientId)
     .eq('hidden', false)
     .gte('starts_at', from)

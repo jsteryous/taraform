@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { MapPin, ExternalLink, X } from 'lucide-react';
+import { MapPin, ExternalLink, X, AlertTriangle } from 'lucide-react';
 import { fetchUpcomingEvents, hideEvent, groupEventsByDay, eventTime, EVENT_WINDOW_DAYS } from '../lib/events';
 
 // Dashboard card: networking events worth showing up to in the next few weeks. A weekly
@@ -66,6 +66,11 @@ export default function WhereToBeCard({ clientId }) {
               <div className="wtb-meta">
                 {eventTime(e)}{e.host ? ` · ${e.host}` : ''}{e.venue ? ` · ${e.venue}` : ''}
               </div>
+              {e.confirmed === false && (
+                <div className="wtb-unconfirmed" title="Found in a search result, not on the event's own page">
+                  <AlertTriangle size={11} /> Unconfirmed — check the date before going
+                </div>
+              )}
               {e.why && <div className="wtb-why">{e.why}</div>}
             </div>
           ))}
