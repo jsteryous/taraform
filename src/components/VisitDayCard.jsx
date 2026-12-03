@@ -7,7 +7,7 @@ import { displayName } from '../lib/links';
 // Dashboard card: a day of walk-ins. Suggests the tightest bunches of companies worth a
 // stop, lists one in driving order, and hands the route to Google Maps on the phone.
 // The rules are lib/visitDay.js; this only loads, picks and lists.
-export default function VisitDayCard({ clientId, followUp, onViewContact }) {
+export default function VisitDayCard({ clientId, followUp, refreshKey = 0, onViewContact }) {
   const [companies, setCompanies] = useState(null);
   const [loading, setLoading]     = useState(true);
   const [error, setError]         = useState(null);
@@ -20,9 +20,9 @@ export default function VisitDayCard({ clientId, followUp, onViewContact }) {
   const followUpRef = useRef(followUp);
   followUpRef.current = followUp;
 
-  const load = useCallback(async () => {
+  const load = useCallback(async ({ quiet = false } = {}) => {
     if (!clientId) return;
-    setLoading(true);
+    if (!quiet) setLoading(true);
     setError(null);
     try {
       const [rows, due] = await Promise.all([
@@ -39,6 +39,14 @@ export default function VisitDayCard({ clientId, followUp, onViewContact }) {
   }, [clientId, fuKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { load(); }, [load]);
+
+  // Dashboard bumps refreshKey when the contact overlay closes; reload without the
+  // Loading flash so a contact changed there shows up (or drops out) here.
+  const loadRef = useRef(load);
+  loadRef.current = load;
+  useEffect(() => {
+    if (refreshKey) loadRef.current({ quiet: true });
+  }, [refreshKey]);
 
   const areas = useMemo(() => suggestAreas(companies, followUp), [companies, followUp]);
   // Worth a stop but not on the map, so they can't be planned yet.

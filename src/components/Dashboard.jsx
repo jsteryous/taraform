@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
+import { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
 import { useApp, EMPTY_FILTERS } from '../context/AppContext';
 import { resolveConfig } from '../lib/clientConfig';
 import { summarizeNoteActivity } from '../lib/activityStats';
@@ -16,7 +16,7 @@ const CompanyMap = lazy(() => import('./CompanyMap'));
 // Connections data, so they show only where `connections` is on (banking); everything
 // else is the same for every preset.
 export default function Dashboard({ onClose, onViewContact }) {
-  const { user, currentClientId, currentClient, setFilters } = useApp();
+  const { user, currentClientId, currentClient, setFilters, currentContact, settleSaves } = useApp();
   const cfg = resolveConfig(currentClient);
   const userId = user?.id;
   const [noteStats, setNoteStats]     = useState(null);
@@ -29,8 +29,8 @@ export default function Dashboard({ onClose, onViewContact }) {
   // My follow-ups due — the same filter pipeline as the list view (applyContactFilters
   // with the followUp facet from myFollowUps), so this count always equals what "Work the
   // queue" shows. Ordered most-neglected first: never-noted, then oldest last note.
-  const loadFollowUps = useCallback(async () => {
-    setFuLoading(true);
+  const loadFollowUps = useCallback(async ({ quiet = false } = {}) => {
+    if (!quiet) setFuLoading(true);
     setFuError(null);
     if (!currentClientId || !userId) { setFuLoading(false); return; }
     try {
@@ -63,8 +63,8 @@ export default function Dashboard({ onClose, onViewContact }) {
   }
 
   // Notes I logged, bucketed today/7d/30d. One fetch covers all three windows.
-  const loadNoteStats = useCallback(async () => {
-    setNoteLoading(true);
+  const loadNoteStats = useCallback(async ({ quiet = false } = {}) => {
+    if (!quiet) setNoteLoading(true);
     setNoteError(null);
     if (!currentClientId || !userId) { setNoteLoading(false); return; }
     try {
@@ -81,6 +81,28 @@ export default function Dashboard({ onClose, onViewContact }) {
   useEffect(() => {
     loadNoteStats();
   }, [loadNoteStats]);
+
+  // The contact overlay opens on top of the Dashboard without unmounting it, so nothing
+  // above refetches when you come back. A contact edited there (status, Do Not Follow Up,
+  // a note logged) would still show here until a page refresh. Reload quietly — no
+  // "Loading…" flash — each time the overlay closes, after any save still in flight from
+  // it has landed. The ref holds the latest loaders so this effect keys on the overlay alone.
+  const [refreshKey, setRefreshKey] = useState(0);
+  const loadersRef = useRef();
+  loadersRef.current = { loadFollowUps, loadNoteStats, settleSaves };
+  const overlayOpen = currentContact != null;
+  const wasOpenRef = useRef(overlayOpen);
+  useEffect(() => {
+    const wasOpen = wasOpenRef.current;
+    wasOpenRef.current = overlayOpen;
+    if (!wasOpen || overlayOpen) return;
+    const { loadFollowUps, loadNoteStats, settleSaves } = loadersRef.current;
+    settleSaves().then(() => {
+      loadFollowUps({ quiet: true });
+      loadNoteStats({ quiet: true });
+      setRefreshKey(k => k + 1);
+    });
+  }, [overlayOpen]);
 
   const noun = n => (n !== 1 ? cfg.terminology.contacts : cfg.terminology.contact).toLowerCase();
 
@@ -164,7 +186,7 @@ export default function Dashboard({ onClose, onViewContact }) {
         </div>
 
         {cfg.companies && (
-          <VisitDayCard clientId={currentClientId} followUp={cfg.followUp} onViewContact={onViewContact} />
+          <VisitDayCard clientId={currentClientId} followUp={cfg.followUp} refreshKey={refreshKey} onViewContact={onViewContact} />
         )}
 
         {cfg.connections && (

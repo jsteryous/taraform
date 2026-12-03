@@ -245,6 +245,12 @@ export function AppProvider({ children }) {
     return run;
   }, [user, currentClientId, _setContacts, dropIfDrifted, rememberVersions, writeContact]);
 
+  // Resolves once every save queued so far has finished, failed or not. For a view that
+  // refetches when the contact overlay closes (Dashboard): Back can be pressed while the
+  // last save is still on the wire, and reading before it lands shows the old row.
+  const settleSaves = useCallback(() =>
+    Promise.all([...saveQueueRef.current.values()].map(p => p.catch(() => {}))), []);
+
   const deleteContact = useCallback(async (id) => {
     await deleteContactById(id);
     versionsRef.current.delete(id);
@@ -271,11 +277,11 @@ export function AppProvider({ children }) {
     totalCount, setTotalCount,
     loadingContacts,
     currentContact, setCurrentContact,
-    loadContacts, loadMoreContacts, loadFullContact, saveContact, deleteContact, recheckContact,
+    loadContacts, loadMoreContacts, loadFullContact, saveContact, deleteContact, recheckContact, settleSaves,
     filters, setFilters,
   }), [user, clientsList, clientsLoaded, currentClientId, currentClient, contacts, totalCount,
       loadingContacts, currentContact, filters,
-      loadContacts, loadMoreContacts, loadFullContact, saveContact, deleteContact, recheckContact, _setContacts]);
+      loadContacts, loadMoreContacts, loadFullContact, saveContact, deleteContact, recheckContact, settleSaves, _setContacts]);
 
   // UI value: only changes on toast or theme — never on contact data.
   const uiValue = useMemo(() => ({
