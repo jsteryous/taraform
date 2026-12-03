@@ -206,7 +206,7 @@ export default function Dashboard({ onClose, onViewContact }) {
       {/* Right column on wide screens; below everything on narrow ones. */}
       {cfg.events && (
         <div className="dash-stack">
-          <WhereToBeCard clientId={currentClientId} />
+          <WhereToBeCard clientId={currentClientId} userId={userId} refreshKey={refreshKey} />
         </div>
       )}
       </div>

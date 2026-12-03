@@ -1,21 +1,34 @@
 import { useState, useEffect, useCallback } from 'react';
-import { MapPin, ExternalLink, X, AlertTriangle } from 'lucide-react';
-import { fetchUpcomingEvents, hideEvent, groupEventsByDay, eventTime, EVENT_WINDOW_DAYS } from '../lib/events';
+import { MapPin, ExternalLink, Check, ThumbsDown, AlertTriangle } from 'lucide-react';
+import {
+  fetchUpcomingEvents, fetchGoing, setGoing, goingLabel, hideEvent, unhideEvent,
+  groupEventsByDay, eventTime, EVENT_WINDOW_DAYS,
+} from '../lib/events';
+import { fetchAuthorNames } from '../lib/notes';
 
 // Dashboard card: networking events worth showing up to in the next few weeks. A weekly
-// Claude routine finds and writes them (lib/events.js); this lists them and lets anyone in
-// the workspace hide one that isn't worth the time, for everyone.
-export default function WhereToBeCard({ clientId }) {
+// Claude routine finds and writes them (lib/events.js). Each event has two controls:
+// Going (per person, shows the team who'll be there) and Not for us (hides it for everyone,
+// with an Undo until the card reloads). Both feed back into what the routine looks for.
+export default function WhereToBeCard({ clientId, userId, refreshKey }) {
   const [events, setEvents]   = useState(null);
+  const [going, setGoingMap]  = useState(new Map());
+  const [names, setNames]     = useState(new Map());
+  const [hidden, setHidden]   = useState(new Set()); // hidden this session, shown as "Undo"
   const [loading, setLoading] = useState(true);
   const [error, setError]     = useState(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (quiet) => {
     if (!clientId) return;
-    setLoading(true);
+    if (!quiet) setLoading(true);
     setError(null);
     try {
-      setEvents(await fetchUpcomingEvents(clientId));
+      const evs = await fetchUpcomingEvents(clientId);
+      const [g, n] = await Promise.all([fetchGoing(evs.map(e => e.id)), fetchAuthorNames(clientId)]);
+      setEvents(evs);
+      setGoingMap(g);
+      setNames(n);
+      setHidden(new Set());
     } catch (e) {
       console.error('where to be load error:', e);
       setError(e.message);
@@ -24,17 +37,32 @@ export default function WhereToBeCard({ clientId }) {
     }
   }, [clientId]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(false); }, [load]);
+  useEffect(() => { if (refreshKey) load(true); }, [refreshKey, load]);
 
-  async function hide(id) {
-    const before = events;
-    setEvents(evs => evs.filter(e => e.id !== id));
+  async function toggleGoing(id) {
+    const before = going;
+    const list = going.get(id) || [];
+    const on = !list.includes(userId);
+    setGoingMap(new Map(going).set(id, on ? [...list, userId] : list.filter(u => u !== userId)));
     try {
-      await hideEvent(id);
+      await setGoing(id, userId, on);
+    } catch (e) {
+      console.error('going error:', e);
+      setGoingMap(before);
+      setError(`Couldn't save that: ${e.message}`);
+    }
+  }
+
+  async function hide(id, undo) {
+    const flip = s => { const n = new Set(s); undo ? n.delete(id) : n.add(id); return n; };
+    setHidden(flip);
+    try {
+      await (undo ? unhideEvent(id) : hideEvent(id));
     } catch (e) {
       console.error('hide event error:', e);
-      setEvents(before);
-      setError(`Couldn't hide that event: ${e.message}`);
+      setHidden(s => { const n = new Set(s); undo ? n.add(id) : n.delete(id); return n; });
+      setError(`Couldn't ${undo ? 'restore' : 'hide'} that event: ${e.message}`);
     }
   }
 
@@ -53,27 +81,45 @@ export default function WhereToBeCard({ clientId }) {
       {days.map(day => (
         <div key={day.key} className="wtb-day">
           <div className="wtb-day-label">{day.label}</div>
-          {day.events.map(e => (
-            <div key={e.id} className="wtb-event">
-              <div className="wtb-event-head">
+          {day.events.map(e => {
+            if (hidden.has(e.id)) {
+              return (
+                <div key={e.id} className="wtb-event wtb-hidden">
+                  Hid “{e.title}” for everyone.{' '}
+                  <button type="button" className="wtb-undo" onClick={() => hide(e.id, true)}>Undo</button>
+                </div>
+              );
+            }
+            const who = going.get(e.id) || [];
+            const mine = who.includes(userId);
+            return (
+              <div key={e.id} className={`wtb-event${mine ? ' wtb-mine' : ''}`}>
                 <a className="wtb-title" href={e.url} target="_blank" rel="noopener noreferrer">
                   {e.title} <ExternalLink size={11} />
                 </a>
-                <button type="button" className="wtb-hide" title="Not worth it — hide for everyone" onClick={() => hide(e.id)}>
-                  <X size={13} />
-                </button>
-              </div>
-              <div className="wtb-meta">
-                {eventTime(e)}{e.host ? ` · ${e.host}` : ''}{e.venue ? ` · ${e.venue}` : ''}
-              </div>
-              {e.confirmed === false && (
-                <div className="wtb-unconfirmed" title="Found in a search result, not on the event's own page">
-                  <AlertTriangle size={11} /> Unconfirmed — check the date before going
+                <div className="wtb-meta">
+                  {eventTime(e)}{e.host ? ` · ${e.host}` : ''}{e.venue ? ` · ${e.venue}` : ''}
                 </div>
-              )}
-              {e.why && <div className="wtb-why">{e.why}</div>}
-            </div>
-          ))}
+                {e.confirmed === false && (
+                  <div className="wtb-unconfirmed" title="Found in a search result, not on the event's own page">
+                    <AlertTriangle size={11} /> Unconfirmed — check the date before going
+                  </div>
+                )}
+                {e.why && <div className="wtb-why">{e.why}</div>}
+                <div className="wtb-actions">
+                  <button type="button" className={`wtb-going${mine ? ' on' : ''}`} aria-pressed={mine}
+                    onClick={() => toggleGoing(e.id)}>
+                    <Check size={12} /> Going
+                  </button>
+                  <button type="button" className="wtb-nope" title="Not for us — hide for everyone"
+                    aria-label="Not for us — hide for everyone" onClick={() => hide(e.id, false)}>
+                    <ThumbsDown size={12} />
+                  </button>
+                  {who.length > 0 && <span className="wtb-who">{goingLabel(who, userId, names)}</span>}
+                </div>
+              </div>
+            );
+          })}
         </div>
       ))}
     </div>

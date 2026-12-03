@@ -5,6 +5,8 @@ import { supabase } from './supabase';
 // the ones a member marks "not for us". Hidden rows stay in the table so the routine sees
 // them and doesn't add them back. `confirmed = false` marks a lead the routine saw only in a
 // search result, not on the event's own page (db/20261203_where_to_be_unconfirmed.sql).
+// Members mark themselves Going (event_going, one row per person, db/20261203_event_going.sql);
+// the routine sees the count as a taste signal.
 
 export const EVENT_WINDOW_DAYS = 21;
 
@@ -25,12 +27,48 @@ export async function fetchUpcomingEvents(clientId, now = new Date()) {
   return data || [];
 }
 
-export async function hideEvent(id) {
+// event id -> [user_id, ...] for who's going to each of these events.
+export async function fetchGoing(eventIds) {
+  const going = new Map();
+  if (!eventIds.length) return going;
+  const { data, error } = await supabase.from('event_going').select('event_id,user_id').in('event_id', eventIds);
+  if (error) throw error;
+  for (const g of data || []) {
+    if (!going.has(g.event_id)) going.set(g.event_id, []);
+    going.get(g.event_id).push(g.user_id);
+  }
+  return going;
+}
+
+export async function setGoing(eventId, userId, going) {
+  const q = going
+    ? supabase.from('event_going').insert({ event_id: eventId, user_id: userId })
+    : supabase.from('event_going').delete().eq('event_id', eventId).eq('user_id', userId);
+  const { error } = await q;
+  if (error && error.code !== '23505') throw error; // already going: fine
+}
+
+// "Alex is going", "You and Alex are going", "You, Alex and 2 others are going".
+export function goingLabel(userIds, me, names) {
+  if (!userIds?.length) return '';
+  const others = userIds.filter(id => id !== me).map(id => names.get(id) || 'a teammate');
+  const who = userIds.includes(me) ? ['You', ...others] : others;
+  const list = who.length <= 2 ? who.join(' and ')
+    : who.length === 3 ? `${who[0]}, ${who[1]} and ${who[2]}`
+    : `${who[0]}, ${who[1]} and ${who.length - 2} others`;
+  const plural = who.length > 1 || who[0] === 'You';
+  return `${list} ${plural ? 'are' : 'is'} going`;
+}
+
+async function setHidden(id, hidden) {
   // RLS filters an update it refuses down to zero rows rather than erroring.
-  const { data, error } = await supabase.from('events').update({ hidden: true }).eq('id', id).select('id');
+  const { data, error } = await supabase.from('events').update({ hidden }).eq('id', id).select('id');
   if (error) throw error;
   if (!data?.length) throw new Error('not allowed');
 }
+
+export const hideEvent = id => setHidden(id, true);
+export const unhideEvent = id => setHidden(id, false);
 
 function dayKey(d) {
   return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;

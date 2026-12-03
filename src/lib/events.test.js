@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 vi.mock('./supabase', () => ({ supabase: {} }));
-import { groupEventsByDay } from './events';
+import { groupEventsByDay, goingLabel } from './events';
 
 const at = (y, m, d, h) => new Date(y, m, d, h).toISOString();
 
@@ -26,5 +26,22 @@ describe('groupEventsByDay', () => {
 
   it('returns nothing for no events', () => {
     expect(groupEventsByDay([], now)).toEqual([]);
+  });
+});
+
+describe('goingLabel', () => {
+  const names = new Map([['a', 'alex'], ['b', 'blair'], ['c', 'casey'], ['d', 'drew']]);
+  it('is empty when nobody is going', () => {
+    expect(goingLabel([], 'me', names)).toBe('');
+  });
+  it('says You first and conjugates', () => {
+    expect(goingLabel(['me'], 'me', names)).toBe('You are going');
+    expect(goingLabel(['a'], 'me', names)).toBe('alex is going');
+    expect(goingLabel(['a', 'me'], 'me', names)).toBe('You and alex are going');
+    expect(goingLabel(['a', 'b', 'me'], 'me', names)).toBe('You, alex and blair are going');
+    expect(goingLabel(['a', 'b', 'c', 'd'], 'me', names)).toBe('alex, blair and 2 others are going');
+  });
+  it('falls back for someone no longer in the workspace', () => {
+    expect(goingLabel(['zz'], 'me', names)).toBe('a teammate is going');
   });
 });
