@@ -10,17 +10,19 @@ import { supabase } from './supabase';
 
 export const EVENT_WINDOW_DAYS = 21;
 
-// Events that haven't ended yet (or started in the last 3 hours, when there's no end time),
-// through the next EVENT_WINDOW_DAYS days, soonest first.
-export async function fetchUpcomingEvents(clientId, now = new Date()) {
-  const from = new Date(now.getTime() - 3 * 3600000).toISOString();
+// Events that haven't ended yet, through the next EVENT_WINDOW_DAYS days, soonest first. An
+// event with no end time counts as over 3 hours after it starts. `hidden` picks the list:
+// false for the card, true for its "Hidden" section (so a hide can be undone later).
+export async function fetchUpcomingEvents(clientId, { hidden = false, now = new Date() } = {}) {
+  const nowIso = now.toISOString();
+  const recent = new Date(now.getTime() - 3 * 3600000).toISOString();
   const to = new Date(now.getTime() + EVENT_WINDOW_DAYS * 86400000).toISOString();
   const { data, error } = await supabase
     .from('events')
     .select('id,title,starts_at,ends_at,host,venue,url,why,confirmed,last_seen_at')
     .eq('client_id', clientId)
-    .eq('hidden', false)
-    .gte('starts_at', from)
+    .eq('hidden', hidden)
+    .or(`ends_at.gte.${nowIso},and(ends_at.is.null,starts_at.gte.${recent})`)
     .lte('starts_at', to)
     .order('starts_at', { ascending: true });
   if (error) throw error;
