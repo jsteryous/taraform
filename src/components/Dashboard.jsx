@@ -190,12 +190,12 @@ export default function Dashboard({ onClose, onViewContact }) {
         )}
 
         {cfg.connections && (
-          <OutreachCards clientId={currentClientId} userId={userId} outreach={cfg.outreach} onViewContact={onViewContact} />
+          <OutreachCards clientId={currentClientId} userId={userId} outreach={cfg.outreach} refreshKey={refreshKey} onViewContact={onViewContact} />
         )}
 
         {cfg.companies && (
           <Suspense fallback={<div className="dash-card outreach-muted">Loading map…</div>}>
-            <CompanyMap clientId={currentClientId} statuses={cfg.statuses} onViewContact={onViewContact} />
+            <CompanyMap clientId={currentClientId} statuses={cfg.statuses} refreshKey={refreshKey} onViewContact={onViewContact} />
           </Suspense>
         )}
 

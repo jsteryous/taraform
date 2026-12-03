@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Handshake, Sparkles } from 'lucide-react';
 import { fetchOutreachData, planOutreach, introLine, reasonLine, OUTREACH_DEFAULTS } from '../lib/outreach';
 import { fetchAuthorNames } from '../lib/notes';
@@ -7,16 +7,16 @@ const SHOWN = 8;
 
 // Two dashboard cards for Connections workspaces: introductions to ask for, and reasons
 // to reach out. The rules are lib/outreach.js; this only loads and lists.
-export default function OutreachCards({ clientId, userId, outreach, onViewContact }) {
+export default function OutreachCards({ clientId, userId, outreach, refreshKey = 0, onViewContact }) {
   const [plan, setPlan]       = useState(null);
   const [data, setData]       = useState(null);
   const [names, setNames]     = useState(new Map());
   const [loading, setLoading] = useState(true);
   const [error, setError]     = useState(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async ({ quiet = false } = {}) => {
     if (!clientId || !userId) return;
-    setLoading(true);
+    if (!quiet) setLoading(true);
     setError(null);
     try {
       const [d, n] = await Promise.all([fetchOutreachData(clientId), fetchAuthorNames(clientId).catch(() => new Map())]);
@@ -32,6 +32,14 @@ export default function OutreachCards({ clientId, userId, outreach, onViewContac
   }, [clientId, userId, outreach]);
 
   useEffect(() => { load(); }, [load]);
+
+  // Dashboard bumps refreshKey when the contact overlay closes; reload without the
+  // Loading flash so a contact changed there shows up (or drops out) here.
+  const loadRef = useRef(load);
+  loadRef.current = load;
+  useEffect(() => {
+    if (refreshKey) loadRef.current({ quiet: true });
+  }, [refreshKey]);
 
   const ctx = { me: userId, names };
   const open = id => onViewContact?.({ id });

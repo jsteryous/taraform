@@ -21,14 +21,14 @@ const DEFAULT_ZOOM = 11;
 //
 // The map is MapLibre over OpenFreeMap vector tiles (OpenStreetMap data): free, no key. Coordinates come from the
 // server (lib/geo.js explains the states); this only reads and draws.
-export default function CompanyMap({ clientId, statuses, onViewContact }) {
+export default function CompanyMap({ clientId, statuses, refreshKey = 0, onViewContact }) {
   const [groups, setGroups]   = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError]     = useState(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async ({ quiet = false } = {}) => {
     if (!clientId) return;
-    setLoading(true);
+    if (!quiet) setLoading(true);
     setError(null);
     try {
       setGroups(groupByLocation(await fetchCompanyLocations(clientId)));
@@ -41,6 +41,14 @@ export default function CompanyMap({ clientId, statuses, onViewContact }) {
   }, [clientId]);
 
   useEffect(() => { load(); }, [load]);
+
+  // Dashboard bumps refreshKey when the contact overlay closes; reload without the
+  // Loading flash (which would also unmount the map and lose the camera).
+  const loadRef = useRef(load);
+  loadRef.current = load;
+  useEffect(() => {
+    if (refreshKey) loadRef.current({ quiet: true });
+  }, [refreshKey]);
 
   // Stable across renders, so the pins (and the map's fit) are redrawn only on new data.
   const colorOf = useCallback(status => statuses?.find(s => s.value === status)?.color || '#9ca3af', [statuses]);
@@ -120,6 +128,8 @@ function PinMap({ points, colorOf, onViewContact }) {
     return () => { m.remove(); map.current = null; };
   }, []);
 
+  const fitted = useRef(false);
+
   // Theme switch: new basemap, same camera; style.load puts the pins back.
   const firstTheme = useRef(true);
   useEffect(() => {
@@ -139,8 +149,12 @@ function PinMap({ points, colorOf, onViewContact }) {
       })),
     };
     m.getSource(PIN_SOURCE)?.setData(data.current);
+    // Fit once per map. A quiet refresh (back from a contact) redraws the pins but must not
+    // throw away where you'd panned and zoomed to.
+    if (fitted.current) return;
     const b = boundsOf(points);
     if (b) {
+      fitted.current = true;
       // [[s, w], [n, e]] -> maplibre's [[w, s], [e, n]]
       m.fitBounds([[b[0][1], b[0][0]], [b[1][1], b[1][0]]], { padding: 50, maxZoom: 14, duration: 0 });
     }
