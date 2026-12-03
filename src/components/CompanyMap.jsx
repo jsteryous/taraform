@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
@@ -6,6 +7,7 @@ import { Map as MapIcon, MapPin } from 'lucide-react';
 import { fetchCompanyLocations } from '../lib/contacts';
 import { groupByLocation, boundsOf } from '../lib/geo';
 import { displayName } from '../lib/links';
+import CompanyPinCard, { useMyLocation } from './CompanyPinCard';
 
 // Vite bundles the library, so the worker isn't next to it where MapLibre looks by default.
 maplibregl.setWorkerUrl(workerUrl);
@@ -21,7 +23,7 @@ const DEFAULT_ZOOM = 11;
 //
 // The map is MapLibre over OpenFreeMap vector tiles (OpenStreetMap data): free, no key. Coordinates come from the
 // server (lib/geo.js explains the states); this only reads and draws.
-export default function CompanyMap({ clientId, statuses, refreshKey = 0, onViewContact }) {
+export default function CompanyMap({ clientId, statuses, followUp, refreshKey = 0, onViewContact }) {
   const [groups, setGroups]   = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError]     = useState(null);
@@ -53,6 +55,14 @@ export default function CompanyMap({ clientId, statuses, refreshKey = 0, onViewC
   // Stable across renders, so the pins (and the map's fit) are redrawn only on new data.
   const colorOf = useCallback(status => statuses?.find(s => s.value === status)?.color || '#9ca3af', [statuses]);
   const placed = groups?.placed || [];
+  const here = useMyLocation();
+  const [selectedId, setSelectedId] = useState(null);
+  const selected = placed.find(c => c.id === selectedId) || null;
+  const closeCard = useCallback(() => setSelectedId(null), []);
+  // A pin that left the map (deleted, address cleared) on a refresh takes its card with it.
+  useEffect(() => { if (selectedId != null && groups && !selected) setSelectedId(null); }, [groups, selected, selectedId]);
+  // Switching workspace starts with no card.
+  useEffect(() => { setSelectedId(null); }, [clientId]);
   const todo = groups ? [...groups.notFound, ...groups.pending, ...groups.missing] : [];
 
   return (
@@ -66,7 +76,14 @@ export default function CompanyMap({ clientId, statuses, refreshKey = 0, onViewC
             {placed.length} {placed.length === 1 ? 'company' : 'companies'} on the map
             {todo.length > 0 && <> · {todo.length} not yet</>}
           </div>
-          <PinMap points={placed} colorOf={colorOf} onViewContact={onViewContact} />
+          <PinMap points={placed} colorOf={colorOf} selectedId={selected?.id ?? null} onSelect={setSelectedId}>
+            {selected && (
+              <CompanyPinCard
+                company={selected} clientId={clientId} followUp={followUp} color={colorOf(selected.status)}
+                here={here} onClose={closeCard} onViewContact={onViewContact}
+              />
+            )}
+          </PinMap>
           <Legend statuses={statuses} points={placed} />
           {todo.length > 0 && <NotOnMap groups={groups} onViewContact={onViewContact} />}
         </>
@@ -76,15 +93,25 @@ export default function CompanyMap({ clientId, statuses, refreshKey = 0, onViewC
 }
 
 // MapLibre is imperative, so it lives in a ref: created once, pins redrawn when they change.
+// Tapping a pin selects it and the parent's card (passed in as children) appears; tapping
+// empty map clears it. The card floats over the map on a wide screen and in fullscreen (it
+// has to be inside the map element to be seen there), and sits under the map on a phone,
+// where floating it would cover the whole 340px map.
 // Pins are a GeoJSON layer drawn by the map itself (not DOM markers), with the company name
 // beside each pin once you zoom in. The basemap follows the app theme and is swapped in place
 // when the theme changes; every style load re-adds the pin layers (setStyle drops them).
-function PinMap({ points, colorOf, onViewContact }) {
+function PinMap({ points, colorOf, selectedId, onSelect, children }) {
   const el = useRef(null);
   const map = useRef(null);
   const data = useRef(EMPTY);
-  const openRef = useRef(onViewContact);
-  openRef.current = onViewContact;
+  const [mapEl, setMapEl] = useState(null);
+  const [fullscreen, setFullscreen] = useState(false);
+  const narrow = useMedia(NARROW);
+  const floating = fullscreen || !narrow;
+  const selectRef = useRef(onSelect);
+  selectRef.current = onSelect;
+  const selectedRef = useRef(selectedId);
+  selectedRef.current = selectedId;
   const theme = useBodyTheme();
   const themeRef = useRef(theme);
   themeRef.current = theme;
@@ -105,14 +132,17 @@ function PinMap({ points, colorOf, onViewContact }) {
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
     // Fullscreen: the browser's own where it can, a viewport-filling fallback where it can't
     // (iPhone Safari). MapLibre lifts cooperativeGestures while fullscreen, so plain scroll/pinch zooms.
-    m.addControl(new maplibregl.FullscreenControl({ container: el.current }), 'top-right');
+    const fs = new maplibregl.FullscreenControl({ container: el.current });
+    fs.on('fullscreenstart', () => setFullscreen(true));
+    fs.on('fullscreenend', () => setFullscreen(false));
+    m.addControl(fs, 'top-right');
     // The compact attribution opens expanded on wide screens; start it folded to its (i).
     m.once('load', () => el.current?.querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show'));
 
     const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 12, className: 'company-map-popup' });
     m.on('style.load', () => {
       tuneBasemap(m, themeRef.current);
-      addPinLayers(m, data.current, themeRef.current);
+      addPinLayers(m, data.current, themeRef.current, selectedRef.current);
     });
     m.on('mouseenter', PIN_LAYER, e => {
       m.getCanvas().style.cursor = 'pointer';
@@ -122,13 +152,53 @@ function PinMap({ points, colorOf, onViewContact }) {
         .addTo(m);
     });
     m.on('mouseleave', PIN_LAYER, () => { m.getCanvas().style.cursor = ''; popup.remove(); });
-    m.on('click', PIN_LAYER, e => openRef.current?.({ id: e.features[0].properties.id }));
+    // One click handler for the whole map, so a tap beside a pin still counts (fingers are
+    // wider than a 6px dot) and a tap on bare map closes the card.
+    m.on('click', e => {
+      if (!m.getLayer(PIN_LAYER)) return;
+      const { x, y } = e.point;
+      const hits = m.queryRenderedFeatures([[x - TAP_SLOP, y - TAP_SLOP], [x + TAP_SLOP, y + TAP_SLOP]], { layers: [PIN_LAYER] });
+      popup.remove();
+      selectRef.current?.(hits[0]?.properties.id ?? null);
+    });
 
     map.current = m;
+    setMapEl(el.current);
     return () => { m.remove(); map.current = null; };
   }, []);
 
   const fitted = useRef(false);
+
+  useEffect(() => {
+    const m = map.current;
+    if (m?.getLayer(SELECTED_LAYER)) m.setFilter(SELECTED_LAYER, selectedFilter(selectedId));
+  }, [selectedId]);
+
+  // Under the map, the card can open below the fold: bring it up into view.
+  const below = useRef(null);
+  useEffect(() => {
+    if (selectedId != null && !floating) below.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [selectedId, floating]);
+
+  // A floating card mustn't hide the pin it's about: if the pin sits under the card, pan
+  // just far enough to clear its right edge (or top, if there's no room beside it).
+  useEffect(() => {
+    const m = map.current;
+    if (!m || selectedId == null || !floating) return;
+    const pin = points.find(p => p.id === selectedId);
+    const card = el.current?.querySelector('.pin-card');
+    if (!pin || !card) return;
+    const pt = m.project([pin.geoLng, pin.geoLat]);
+    const box = el.current.getBoundingClientRect();
+    const r = card.getBoundingClientRect();
+    const left = r.left - box.left, right = r.right - box.left, top = r.top - box.top;
+    const PAD = 28;
+    if (pt.x < left - PAD || pt.x > right + PAD || pt.y < top - PAD) return;
+    const roomRight = box.width - right > PAD * 2;
+    const dx = roomRight ? right + PAD * 2 - pt.x : 0;
+    const dy = roomRight ? 0 : top - PAD * 2 - pt.y;
+    m.panBy([-dx, -dy], { duration: 300 });
+  }, [selectedId, floating]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Theme switch: new basemap, same camera; style.load puts the pins back.
   const firstTheme = useRef(true);
@@ -163,6 +233,8 @@ function PinMap({ points, colorOf, onViewContact }) {
   return (
     <div className="company-map-wrap">
       <div ref={el} className="company-map" role="region" aria-label="Map of companies" />
+      {floating && mapEl && children && createPortal(children, mapEl)}
+      {!floating && children && <div ref={below} className="pin-card-below">{children}</div>}
       {points.length === 0 && (
         <div className="company-map-empty">
           <MapPin size={16} />
@@ -236,9 +308,12 @@ function scaleSize(size, k) {
 
 const PIN_SOURCE = 'companies';
 const PIN_LAYER = 'company-pins';
+const SELECTED_LAYER = 'company-pins-selected';
+const TAP_SLOP = 10; // px around a tap that still hits a pin
+const selectedFilter = id => ['==', ['get', 'id'], id ?? -1];
 const EMPTY = { type: 'FeatureCollection', features: [] };
 
-function addPinLayers(m, geojson, theme) {
+function addPinLayers(m, geojson, theme, selectedId) {
   if (m.getSource(PIN_SOURCE)) return;
   const dark = theme === 'dark';
   m.addSource(PIN_SOURCE, { type: 'geojson', data: geojson });
@@ -250,6 +325,16 @@ function addPinLayers(m, geojson, theme) {
       'circle-color': ['get', 'color'],
       'circle-opacity': 0.25,
       'circle-blur': 0.4,
+    },
+  });
+  // A ring around the pin whose card is open.
+  m.addLayer({
+    id: SELECTED_LAYER, type: 'circle', source: PIN_SOURCE, filter: selectedFilter(selectedId),
+    paint: {
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 11, 14, 15],
+      'circle-color': 'rgba(0,0,0,0)',
+      'circle-stroke-width': 3,
+      'circle-stroke-color': dark ? '#ffffff' : '#111827',
     },
   });
   m.addLayer({
@@ -278,6 +363,18 @@ function addPinLayers(m, geojson, theme) {
       'text-halo-width': 1.75,
     },
   });
+}
+
+const NARROW = '(max-width: 640px)'; // same breakpoint as the map's phone height in index.css
+function useMedia(query) {
+  const [hit, setHit] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const on = () => setHit(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, [query]);
+  return hit;
 }
 
 // 'light' or 'dark' (dim counts as dark), following the class App puts on <body>.

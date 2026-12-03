@@ -374,7 +374,10 @@ it isn't in the book yet.
 
 ### What you see
 
-1. **Map.** Every company with an address, colored by status. Tap a pin to open the company.
+1. **Map.** Every company with an address, colored by status. Tap a pin for its card
+   (2026-12-03, `CompanyPinCard.jsx`): status, straight-line distance from the phone, address,
+   last note, its people with who is due, and Open / Directions / Call. The card floats over
+   the map on a wide screen or in fullscreen and sits under it on a phone.
    Below it, the companies that have no address yet or whose address couldn't be found,
    so the cleanup list is visible instead of silently missing from the map.
 2. **Plan a call day** (Dashboard). Pick an area, or take the suggestion ("Poinsett Hwy:

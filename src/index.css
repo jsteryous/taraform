@@ -2215,6 +2215,68 @@ body:not(.theme-light) .company-map .maplibregl-ctrl-attrib-button { filter: inv
 .company-map-todo-title { font-size: var(--text-xs); font-weight: 700; color: var(--text-muted); margin-bottom: var(--space-2); }
 .company-map-todo-row { padding: var(--space-2) 0; border-top: 1px solid var(--border); }
 .company-map-warn { color: var(--warning); }
+/* The card a pin opens: pinned to the bottom of the map (inside it, so fullscreen keeps it). */
+.pin-card {
+    position: absolute;
+    left: var(--space-3);
+    right: var(--space-3);
+    bottom: var(--space-3);
+    z-index: 3;
+    max-width: 380px;
+    max-height: calc(100% - 1.5rem);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-family: var(--sans);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28);
+}
+.pin-card-below { margin-top: var(--space-3); }
+.pin-card-below .pin-card { position: static; max-width: none; max-height: none; box-shadow: none; }
+.pin-card-head { display: flex; align-items: flex-start; gap: var(--space-2); }
+.pin-card-name {
+    flex: 1;
+    background: none; border: none; padding: 0; text-align: left; cursor: pointer;
+    font-size: var(--text-md); font-weight: 700; color: var(--text); font-family: inherit;
+}
+.pin-card-name:hover { background: none; color: var(--accent); }
+.pin-card-close {
+    background: none; border: none; padding: var(--space-1); line-height: 0;
+    color: var(--text-muted); border-radius: var(--radius-sm);
+}
+.pin-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); font-size: var(--text-sm); }
+.pin-card-status { display: inline-flex; align-items: center; gap: var(--space-2); }
+.pin-card-distance { color: var(--text-muted); }
+.pin-card-locate {
+    display: inline-flex; align-items: center; gap: var(--space-1);
+    background: none; border: none; padding: 0;
+    color: var(--accent); font-size: var(--text-sm); font-family: inherit;
+}
+.pin-card-locate:hover { background: none; text-decoration: underline; }
+.pin-card-address, .pin-card-note { font-size: var(--text-sm); color: var(--text-muted); }
+.pin-card-people { margin-top: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--border); }
+.pin-card-people-title { font-size: var(--text-xs); font-weight: 700; color: var(--text-muted); margin-bottom: var(--space-1); }
+.pin-card-due-count { color: var(--warning); }
+.pin-card-person { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--space-2); padding: 0.15rem 0; }
+.pin-card-more {
+    background: none; border: none; padding: 0; margin-top: var(--space-1);
+    color: var(--text-muted); font-size: var(--text-xs); font-family: inherit; text-decoration: underline;
+}
+.pin-card-more:hover { background: none; color: var(--text); }
+.pin-card-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
+.pin-card-actions > * {
+    display: inline-flex; align-items: center; gap: var(--space-1);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    background: var(--surface); color: var(--text); text-decoration: none; cursor: pointer;
+}
+.pin-card-actions > a:hover { background: var(--surface-hover); border-color: var(--text-muted); }
+.pin-card-actions > .btn-primary { background: var(--accent); border-color: var(--accent); color: white; }
+.pin-card-actions > .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
 
 /* ContactDetail: the line under a company's address. */
 .address-status { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); margin-top: var(--space-1); font-size: var(--text-xs); color: var(--text-muted); }

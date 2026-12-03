@@ -155,7 +155,7 @@ export async function fetchDedupIndex(clientId) {
 // Every company in a workspace with where its address stands, for the map and its cleanup
 // list. The whole set, paged past PostgREST's row cap: a map of "the first 1000" would
 // silently hide the rest (see "contacts is ONE PAGE" in src/components/CLAUDE.md).
-const LOCATION_FIELDS = 'id,kind,first_name,last_name,status,address,geo_status,geo_lat,geo_lng,geo_matched,follow_up_on,last_note_at';
+const LOCATION_FIELDS = 'id,kind,first_name,last_name,phones,status,address,geo_status,geo_lat,geo_lng,geo_matched,follow_up_on,last_note_at';
 
 export async function fetchCompanyLocations(clientId) {
   if (!clientId) return [];
@@ -200,6 +200,18 @@ export async function fetchCompaniesWithDuePeople(clientId, followUp) {
     for (const r of data || []) out.add(r.company_id);
   }
   return out;
+}
+
+// Which of these contacts are due for follow-up, as a Set of ids — for a "Due" badge on a
+// short list (a company's people on the map card). The server decides, through the same
+// followUp facet as the queue, so the badge can't disagree with "Work the queue".
+export async function fetchDueAmong(clientId, ids, followUp) {
+  if (!clientId || !ids?.length || !followUp?.days) return new Set();
+  let q = supabase.from('property_crm_contacts').select('id').eq('client_id', clientId).in('id', ids);
+  q = applyContactFilters(q, { followUp });
+  const { data, error } = await q;
+  if (error) throw error;
+  return new Set((data || []).map(r => r.id));
 }
 
 // Rows that could collide with ONE candidate — for the add-contact duplicate warning,
