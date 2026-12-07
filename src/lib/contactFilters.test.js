@@ -190,7 +190,7 @@ describe('applyContactFilters', () => {
     expect(expr).toContain(`follow_up_on.lte.${todayStr()}`);
     // Values with spaces/slashes must be quoted inside in.()
     expect(expr).toContain('status.in.("Contacted","Offer Rejected/NFS")');
-    expect(expr).toContain('and(follow_up_on.is.null,');
+    expect(expr).toContain('and(kind.eq.person,follow_up_on.is.null,');
     expect(expr).toContain('or(last_note_at.is.null,last_note_at.lt.');
     // Auto cutoff ~90 days ago
     const cutoff = new Date(expr.match(/last_note_at\.lt\.([^)]+)\)/)[1]).getTime();
@@ -228,16 +228,30 @@ describe('applyContactFilters', () => {
     applyContactFilters(q, { followUp: { days: 90, statuses: [] } });
     expect(callsOf(q)).toEqual([
       { method: 'or', args: [`follow_up_on.lte.${todayStr()}`] },
-      { method: 'eq', args: ['kind', 'person'] },
       { method: 'eq', args: ['follow_up_off', false] },
     ]);
   });
 
-  it('never queues a company, even on companies: true or only (follow-ups live on people)', () => {
+  it('queues a company only by a hand-set date, never by the stale-note rule', () => {
     const q = mockQuery();
-    applyContactFilters(q, { companies: true, followUp: { days: 90, statuses: [] } });
-    expect(callsOf(q)).toContainEqual({ method: 'eq', args: ['kind', 'person'] });
-    expect(isFollowUpDue({ kind: 'company', status: 'Contacted', followUpOn: '2000-01-01' }, { days: 90, statuses: ['Contacted'] })).toBe(false);
+    // companies: false is the default (EMPTY_FILTERS): "Work the queue" must still see a due company.
+    applyContactFilters(q, { companies: false, followUp: { days: 90, statuses: ['Contacted'] } });
+    const calls = callsOf(q);
+    expect(calls).not.toContainEqual({ method: 'eq', args: ['kind', 'person'] });
+    const clause = calls.find(c => c.method === 'or').args[0];
+    expect(clause.startsWith(`follow_up_on.lte.${todayStr()},`)).toBe(true);
+    expect(clause).toContain('and(kind.eq.person,follow_up_on.is.null,status.in.("Contacted")');
+    const cfg = { days: 90, statuses: ['Contacted'], excludeStatuses: ['Dead'] };
+    expect(isFollowUpDue({ kind: 'company', status: 'Contacted', followUpOn: '2000-01-01' }, cfg)).toBe(true);
+    expect(isFollowUpDue({ kind: 'company', status: 'Contacted', followUpOn: '2999-01-01' }, cfg)).toBe(false);
+    expect(isFollowUpDue({ kind: 'company', status: 'Contacted', lastNoteAt: null }, cfg)).toBe(false);
+    expect(isFollowUpDue({ kind: 'company', status: 'Dead', followUpOn: '2000-01-01' }, cfg)).toBe(false);
+  });
+
+  it('"Companies only" still narrows the queue', () => {
+    const q = mockQuery();
+    applyContactFilters(q, { companies: 'only', followUp: { days: 90, statuses: [] } });
+    expect(callsOf(q)).toContainEqual({ method: 'eq', args: ['kind', 'company'] });
   });
 
   it('narrows the queue to one person: latest note is theirs, or un-noted and last saved by them', () => {
@@ -245,14 +259,13 @@ describe('applyContactFilters', () => {
     applyContactFilters(q, { followUp: myFollowUps({ days: 90, statuses: [] }, 'u-1') });
     expect(callsOf(q)).toEqual([
       { method: 'or', args: [`follow_up_on.lte.${todayStr()}`] },
-      { method: 'eq', args: ['kind', 'person'] },
       { method: 'eq', args: ['follow_up_off', false] },
       { method: 'or', args: ['last_note_by.eq.u-1,and(last_note_by.is.null,user_id.eq.u-1)'] },
     ]);
     // No user id (not signed in yet) leaves the queue unscoped rather than emitting eq.null.
     const anon = mockQuery();
     applyContactFilters(anon, { followUp: myFollowUps({ days: 90, statuses: [] }, undefined) });
-    expect(callsOf(anon)).toHaveLength(3);
+    expect(callsOf(anon)).toHaveLength(2);
     expect(myFollowUps(null, 'u-1')).toBe(null);
   });
 
@@ -401,7 +414,7 @@ describe('isFollowUpDue', () => {
     applyContactFilters(q, { followUp: cfg });
     const expr = callsOf(q).find(c => c.method === 'or').args[0];
     expect(expr).toContain(`follow_up_on.lte.${todayStr()}`);
-    expect(expr).toContain('and(follow_up_on.is.null,status.in.("Contacted")');
+    expect(expr).toContain('and(kind.eq.person,follow_up_on.is.null,status.in.("Contacted")');
     expect(expr).toContain('last_note_at.is.null');
   });
 });

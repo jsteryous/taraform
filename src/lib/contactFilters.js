@@ -37,12 +37,13 @@ export function followUpWindow(status, followUp) {
 // last_note_at null is the most overdue).
 export function isFollowUpDue(contact, followUp) {
   if (!followUp?.days) return false;
-  // Follow-ups live on people, never companies (2026-11-20): you call a person.
-  if (contact.kind === 'company') return false;
   // excludeStatuses outranks even a manual date: a dead lead is never in the call queue.
   if ((followUp.excludeStatuses || []).includes(contact.status)) return false;
   if (contact.followUpOff) return false;
   if (contact.followUpOn) return contact.followUpOn <= todayStr();
+  // A company is queued only by a date set on it by hand (a walk-in, 2026-12-07); the
+  // cadence and the stale-note rule are for people. See applyContactFilters.
+  if (contact.kind === 'company') return false;
   const window = followUpWindow(contact.status, followUp);
   if (!window) return false;
   // lastNoteAt is the last_note_at column, rolled up from contact_notes by a trigger.
@@ -84,7 +85,9 @@ export function applyContactFilters(q, filters = {}) {
   // explicit false hides them, so callers that build their own filter object (the
   // dashboard's queue count) see everyone. A search looks past it: hunting for a
   // company by name shouldn't need the filter first. kind is NOT NULL (db/20261113_companies.sql).
-  if (filters.companies === false && !filters.search?.trim()) q = q.eq('kind', 'person');
+  // The follow-up facet decides kinds for itself (below), so it looks past this too —
+  // "Work the queue" starts from EMPTY_FILTERS and must still show a company that is due.
+  if (filters.companies === false && !filters.search?.trim() && !filters.followUp?.days) q = q.eq('kind', 'person');
   // 'only' is the opposite facet: companies and nothing else, search or not — a list of
   // businesses to work through.
   if (filters.companies === 'only') q = q.eq('kind', 'company');
@@ -141,7 +144,7 @@ export function applyContactFilters(q, filters = {}) {
     const auto = [...byWindow].map(([w, group]) => {
       const cutoff = new Date(Date.now() - w * 86400000).toISOString();
       const list = group.map((s) => `"${s}"`).join(',');
-      return `and(follow_up_on.is.null,status.in.(${list}),or(last_note_at.is.null,last_note_at.lt.${cutoff}))`;
+      return `and(kind.eq.person,follow_up_on.is.null,status.in.(${list}),or(last_note_at.is.null,last_note_at.lt.${cutoff}))`;
     });
     // The manual-date branch is otherwise status-blind, which was harmless while dates
     // were set by hand and rare. The cadence sets one on every call, so without this a
@@ -154,11 +157,12 @@ export function applyContactFilters(q, filters = {}) {
       ? `and(follow_up_on.lte.${todayStr()},status.not.in.(${excluded.map((s) => `"${s}"`).join(',')}))`
       : `follow_up_on.lte.${todayStr()}`;
     q = q.or([manual, ...auto].join(','));
-    // People only. A follow-up is a call to a person; a company's last contact is rolled
-    // up from its people's notes (db/20261120_company_last_contact.sql), so queueing the
-    // company too would be the same call twice — or, worse, a company that looks
-    // "never contacted" after you've met its CEO.
-    q = q.eq('kind', 'person');
+    // The stale-note branches above are people only (kind.eq.person): a company's last
+    // contact is rolled up from its people's notes (db/20261120_company_last_contact.sql),
+    // so auto-queueing companies would be the same call twice — or a company that looks
+    // "never contacted" after you've met its CEO. The manual-date branch takes either
+    // kind: a business you mean to walk into, with nobody to put the date on yet, is
+    // queued by the date you set on it (2026-12-07). "Companies only" still narrows it.
     // Someone you've decided not to follow up with (moved away, asked not to be called)
     // stays off the queue whatever their status or dates say (db/20261202_follow_up_off.sql).
     q = q.eq('follow_up_off', false);

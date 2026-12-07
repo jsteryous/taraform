@@ -186,6 +186,8 @@ export default function ContactDetail({ onClose }) {
   // Due via the manual date or the auto rule (eligible status + stale notes) — same
   // predicate the queue filter uses, so the badge agrees with the list.
   const followUpDue = isFollowUpDue(draft, cfg.followUp);
+  // A company takes a hand-set date only (a walk-in): no cadence, no stale-note rule.
+  const isCompany = draft.kind === 'company';
 
   function followUpPreset(days) {
     const d = new Date();
@@ -209,7 +211,7 @@ export default function ContactDetail({ onClose }) {
     ? { text: `Next call ${longDate(draft.followUpOn)}`, sub: relativeDays(draft.followUpOn) }
     : autoDate
       ? { text: `Comes due ${longDate(autoDate)}`, sub: `${followUpWindow(draft.status, cfg.followUp)} days after the last note` }
-      : attempts > 0 && onCadence
+      : attempts > 0 && onCadence && !isCompany
         ? { text: 'No call scheduled', sub: 'pick a date, or it won’t come back up', warn: true }
         : null;
 
@@ -249,9 +251,12 @@ export default function ContactDetail({ onClose }) {
   function handleNotesChanged({ count, lastNoteAt, added }) {
     const fields = { noteCount: count, lastNoteAt };
     // With this person's switch off, a note is just a note: the date is theirs to set.
-    // Companies have no follow-up of their own: you call a person (2026-11-20).
-    if (added && autoFollowUp && draft.kind !== 'company' && !draft.followUpOff) {
-      const next = scheduleAfterNote(count, draft.status, draft.followUpOn, cfg.followUp);
+    // A company is never put on the cadence (you call a person), but a hand-set visit date
+    // that has arrived is done once a note is logged there; a future one is kept.
+    if (added && autoFollowUp && !draft.followUpOff) {
+      const next = isCompany
+        ? (draft.followUpOn && draft.followUpOn <= todayStr() ? null : undefined)
+        : scheduleAfterNote(count, draft.status, draft.followUpOn, cfg.followUp);
       if (next !== undefined) fields.followUpOn = next;
     }
     updateMultiple(fields);
@@ -316,12 +321,6 @@ export default function ContactDetail({ onClose }) {
               note is logged; editable here, and a future date entered by hand outranks the
               cadence. The auto rule (Contacted + stale notes) can still mark Due without a
               date. Presets save immediately, like quick notes. */}
-          {draft.kind === 'company' ? (
-          <div style={{ marginBottom: 'var(--space-4)' }}>
-            <div className="field-label">Follow-up</div>
-            <div className="followup-next">Set on each person. A note with anyone here counts as contact with the company.</div>
-          </div>
-          ) : (
           <div style={{ marginBottom: 'var(--space-4)' }}>
             <div className="field-label" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
               Follow-up
@@ -354,13 +353,13 @@ export default function ContactDetail({ onClose }) {
               </div>
             )}
             </>)}
-            {cfg.followUp?.cadence && (
+            {cfg.followUp?.cadence && !isCompany && (
               <label className="followup-auto" title="When on, logging a note schedules your next call automatically. This is your own setting; teammates have theirs.">
                 <input type="checkbox" checked={autoFollowUp} onChange={toggleAutoFollowUp} />
                 Schedule my next call automatically
               </label>
             )}
-            {attempts > 0 && autoFollowUp && !draft.followUpOff && (
+            {attempts > 0 && autoFollowUp && !draft.followUpOff && !isCompany && (
               <div className="followup-cadence" title={onCadence
                 ? `Each note counts as a call attempt. Logging the next one schedules the following call ${nextGap} days out.`
                 : `Calls on "${draft.status}" don't auto-schedule — set a date by hand.`}>
@@ -368,8 +367,10 @@ export default function ContactDetail({ onClose }) {
                 {nextGap != null && ` · next +${nextGap}d`}
               </div>
             )}
+            {isCompany && (
+              <div className="followup-next">For a visit before you know anyone there. Calls to people go on each person.</div>
+            )}
           </div>
-          )}
 
           {/* Lead Source */}
           {cfg.leadSourceOptions?.length > 0 && (
