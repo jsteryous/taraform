@@ -567,7 +567,9 @@ textarea {
     width: 100%;
     margin: var(--space-4) auto;
     animation: modalSlideIn 0.2s ease;
-    max-height: calc(100vh - 2rem);
+    /* Capped at the overlay, which Modal.jsx pins to the visible viewport — so the footer
+       stays on screen above a phone's keyboard. Minus the 2rem of vertical margin. */
+    max-height: min(var(--modal-max-h, 90vh), calc(100% - 2rem));
     display: flex;
     flex-direction: column;
 }
@@ -593,11 +595,63 @@ textarea {
 }
 
 .toast {
+    position: fixed;
+    bottom: 1.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 99999;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: var(--space-2) var(--space-5);
+    border-radius: var(--radius-pill);
+    font-size: var(--text-sm);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+    white-space: nowrap;
+    max-width: calc(100vw - 2rem);
     animation: toastIn 0.18s ease;
     display: flex;
     align-items: center;
     gap: var(--space-2);
 }
+.toast-msg { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* With a button: a touch roomier, and the button is the thing your thumb goes to. */
+.toast-has-action {
+    padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+}
+.toast-action {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    flex-shrink: 0;
+    margin-left: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    min-height: 36px;
+    border: none;
+    border-radius: var(--radius-pill);
+    background: var(--accent);
+    color: #fff;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    cursor: pointer;
+}
+.toast-action:hover { filter: brightness(1.1); }
+.toast-dismiss {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-pill);
+    background: none;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+.toast-dismiss:hover { color: var(--text); }
 
 .toast-success { border-color: rgba(16, 185, 129, 0.5); }
 .toast-error   { border-color: rgba(239, 68, 68, 0.5);  }
@@ -625,7 +679,9 @@ textarea {
 .modal-body {
     padding: var(--space-5) var(--space-6);
     overflow-y: auto;
+    overscroll-behavior: contain;
     flex: 1;
+    min-height: 0;
 }
 
 .modal-footer {
@@ -970,10 +1026,12 @@ input[type="file"] {
     .contact-item--levels .status-badge,
     .contact-item--levels .familiarity-chip { font-size: var(--text-xs); padding-left: var(--space-1); padding-right: var(--space-1); letter-spacing: 0.3px; }
 
-    /* iOS Safari zooms the page when a focused input is under 16px */
-    .inline-input,
-    input[type="text"].search,
-    .note-add-form textarea { font-size: 16px; }
+    /* iOS Safari zooms the page when a focused input is under 16px — and stays zoomed,
+       which is how a modal's Save button ends up off the side or bottom of the screen.
+       Every text field, then, not a list of classes that a new one can be missing from.
+       The contact name keeps its larger size (it is already over 16px). */
+    input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not(.name-input),
+    textarea { font-size: 16px; }
 
     /* No Esc key on a phone */
     .kbd-hint { display: none; }
@@ -982,10 +1040,15 @@ input[type="file"] {
     .detail-page-content { padding: var(--space-4) var(--space-3); gap: var(--space-4); }
 
     .modal-content {
-        margin: var(--space-2);
-        max-width: calc(100vw - 1rem) !important;
+        margin: 0 auto;
+        max-width: 100% !important;
+        max-height: min(var(--modal-max-h, 90vh), 100%);
         border-radius: var(--radius-lg);
     }
+    .modal-header { padding: var(--space-3) var(--space-4); }
+    .modal-body { padding: var(--space-4); }
+    .modal-footer { padding: var(--space-3) var(--space-4); }
+    .modal-footer > button { flex: 1; min-height: 44px; }
 
     .modal {
         padding: var(--space-2);
@@ -1342,6 +1405,7 @@ input[type="file"] {
     left: 0;
     width: 100%;
     height: 100vh;
+    height: 100dvh; /* 100vh runs under a phone browser's toolbar */
     background: var(--bg);
     z-index: 2000;
     overflow-y: auto;
@@ -1473,10 +1537,43 @@ html.detail-open { overflow: hidden; }
 .sidebar-resize-handle:hover::after,
 .sidebar-resize-handle.dragging::after { background: var(--accent); }
 
+/* Phone summary above Notes — shown only when the page stacks to one column (below). */
+.detail-mobile-summary { display: none; }
+.dms-name { font-size: var(--text-lg); font-weight: 600; color: var(--text); line-height: 1.3; overflow-wrap: anywhere; }
+.dms-sub { font-size: var(--text-sm); color: var(--text-muted); margin-top: var(--space-1); }
+.dms-sub.dms-due { color: var(--warning); }
+.dms-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+.dms-action {
+    display: inline-flex; align-items: center; gap: var(--space-2);
+    min-height: 40px; padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--border); border-radius: var(--radius-pill);
+    background: var(--bg); color: var(--accent); font-size: var(--text-base);
+    text-decoration: none;
+}
+.dms-details {
+    display: inline-flex; align-items: center; gap: var(--space-1);
+    margin-top: var(--space-3); padding: 0;
+    background: none; border: none; cursor: pointer;
+    color: var(--text-muted); font-size: var(--text-sm);
+}
+
 @media (max-width: 968px) {
     .detail-page-content {
         grid-template-columns: 1fr;
     }
+    /* One column: summary, then Notes, then the full details, then Ways In / Offers.
+       In the field the note box is what you came for; the edit form can wait. */
+    .detail-mobile-summary {
+        display: block;
+        order: 0;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        padding: var(--space-4);
+    }
+    .notes-main-area { order: 1; }
+    .contact-info-sidebar { order: 2; scroll-margin-top: 4.5rem; }
+    .offers-column, .ways-column { order: 3; }
     .contact-info-sidebar {
         position: relative;
         top: 0;

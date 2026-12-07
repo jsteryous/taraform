@@ -94,9 +94,18 @@ export function AppProvider({ children }) {
     setFilters(EMPTY_FILTERS);
   }, [currentClientId]);
 
-  const showToast = useCallback((msg, variant = 'default') => {
-    setToast({ msg, variant });
-    setTimeout(() => setToast(null), 2500);
+  // `action` ({ label, onClick }) adds a button — "Saved Acme · Open". A toast with one
+  // stays up longer, long enough to reach for. Each toast owns the timer, so an earlier
+  // toast's timeout can't cut a later one short.
+  const toastTimer = useRef(null);
+  const hideToast = useCallback(() => {
+    clearTimeout(toastTimer.current);
+    setToast(null);
+  }, []);
+  const showToast = useCallback((msg, variant = 'default', { action } = {}) => {
+    clearTimeout(toastTimer.current);
+    setToast({ msg, variant, action, id: Date.now() });
+    toastTimer.current = setTimeout(() => setToast(null), action ? 7000 : 2500);
   }, []);
 
   const setTheme = useCallback((name) => {
@@ -285,8 +294,8 @@ export function AppProvider({ children }) {
 
   // UI value: only changes on toast or theme — never on contact data.
   const uiValue = useMemo(() => ({
-    toast, showToast, theme, setTheme,
-  }), [toast, showToast, theme, setTheme]);
+    toast, showToast, hideToast, theme, setTheme,
+  }), [toast, showToast, hideToast, theme, setTheme]);
 
   return (
     <AppDataContext.Provider value={dataValue}>

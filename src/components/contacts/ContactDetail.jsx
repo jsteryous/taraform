@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useDraftSave } from '../../hooks/useDraftSave';
 import { formatPhone, normalizePhone, parseCustomFieldDefs } from '../../lib/utils';
@@ -15,7 +15,7 @@ import CompanyWaysInColumn from './CompanyWaysInColumn';
 import Select from '../shared/Select';
 import { useConfirm } from '../shared/ConfirmDialog';
 import CallSetupModal from '../modals/CallSetupModal';
-import { ArrowLeft, Copy, Check, Trash2, Phone, PhoneOff, Pencil, HelpCircle, MapPin } from 'lucide-react';
+import { ArrowLeft, Copy, Check, Trash2, Phone, PhoneOff, Pencil, HelpCircle, MapPin, Mail, ChevronDown } from 'lucide-react';
 import { mapsSearchUrl } from '../../lib/geo';
 
 
@@ -36,6 +36,7 @@ export default function ContactDetail({ onClose }) {
   // reloads (colleagues come from company links); the panel already shows its own change.
   const [panelVersion, setPanelVersion] = useState(0);
   const [confirmDelete, ConfirmUI] = useConfirm();
+  const sidebarRef = useRef(null);
 
   // Browsers can't tell us whether a tel: click reached a handler, so after
   // the very first desktop call attempt we offer setup help once. The help
@@ -188,6 +189,8 @@ export default function ContactDetail({ onClose }) {
   const followUpDue = isFollowUpDue(draft, cfg.followUp);
   // A company takes a hand-set date only (a walk-in): no cadence, no stale-note rule.
   const isCompany = draft.kind === 'company';
+  // Numbers worth tapping: entered and not marked no-good.
+  const callable = (draft.phones || []).filter(p => p && !(draft.badPhones || []).includes(normalizePhone(p)));
 
   function followUpPreset(days) {
     const d = new Date();
@@ -277,8 +280,41 @@ export default function ContactDetail({ onClose }) {
       </div>
 
       <div className="detail-page-content" style={{ '--sidebar-w': `${sidebarW}px` }}>
+        {/* ── Phone summary — narrow screens only (CSS). There the page is one column, and
+            the order is this, then Notes, then the full details: open a contact in the field
+            and the note box is on the first screen, with the number to call above it. Every
+            field is still editable in the details below; this only reads. ── */}
+        <div className="detail-mobile-summary">
+          <div className="dms-name">
+            {(isCompany ? draft.firstName : [draft.firstName, draft.lastName].filter(Boolean).join(' ')) || 'Unnamed'}
+          </div>
+          {connections.length > 0 && (
+            <div className="dms-sub">
+              {isCompany ? `${connections.length} ${connections.length === 1 ? 'person' : 'people'}`
+                : connections.map(l => (l.title ? `${l.title}, ${l.contact.name}` : l.contact.name)).join(' · ')}
+            </div>
+          )}
+          {(callable.length > 0 || draft.email) && (
+            <div className="dms-actions">
+              {callable.map((p, i) => (
+                <a key={i} className="dms-action" href={`tel:+1${normalizePhone(p)}`}><Phone size={14} /> {p}</a>
+              ))}
+              {draft.email && <a className="dms-action" href={`mailto:${draft.email}`}><Mail size={14} /> Email</a>}
+            </div>
+          )}
+          {draft.followUpOn && !draft.followUpOff && (
+            <div className={`dms-sub${followUpDue ? ' dms-due' : ''}`}>
+              Follow up {longDate(draft.followUpOn)} · {relativeDays(draft.followUpOn)}
+            </div>
+          )}
+          <button type="button" className="dms-details"
+            onClick={() => sidebarRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+            Details &amp; follow-up <ChevronDown size={14} />
+          </button>
+        </div>
+
         {/* ── Sidebar ── */}
-        <div className="contact-info-sidebar">
+        <div className="contact-info-sidebar" ref={sidebarRef}>
 
           {/* Name */}
           <div style={{ marginBottom: 'var(--space-4)' }}>

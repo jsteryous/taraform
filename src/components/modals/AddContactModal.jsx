@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import Modal from '../shared/Modal';
 import Select from '../shared/Select';
 import { useApp } from '../../context/AppContext';
@@ -121,7 +122,8 @@ function CompanyField({ clientId, value, onChange, title, onTitle }) {
 }
 
 export default function AddContactModal({ open, onClose }) {
-  const { saveContact, setContacts, currentClientId, currentClient, showToast } = useApp();
+  const { saveContact, setContacts, currentClientId, currentClient, showToast, loadFullContact, setCurrentContact } = useApp();
+  const navigate = useNavigate();
   const cfg = resolveConfig(currentClient);
   const visibleFields = cfg.visibleFields;
   const statuses = cfg.statuses.map(s => s.value);
@@ -209,8 +211,12 @@ export default function AddContactModal({ open, onClose }) {
         if (found.length > 0) { setDupes(found); return; }
       }
       // A failed save keeps the modal open with everything still typed in.
-      if (!(await createWithNote(contact))) return;
-      setForm(defaultForm(statuses));
+      const result = await createWithNote(contact);
+      if (!result) return;
+      announce(result.saved, contact, result.warning);
+      // Person/Company sticks: entering a run of businesses shouldn't mean re-picking
+      // Company every time.
+      setForm({ ...defaultForm(statuses), kind: form.kind });
       setDupes(null);
       onClose();
     } finally {
@@ -221,19 +227,39 @@ export default function AddContactModal({ open, onClose }) {
   // The note typed on the form becomes the contact's first note. It has to follow the
   // insert — a note needs the contact's id — so a failure here leaves a saved contact with
   // no note, and says so rather than pretending the whole thing failed.
+  // Returns { saved, warning } — the warning, if any, rides on the "Open" toast below.
   async function createWithNote(contact) {
     const saved = await saveContact(contact);
-    if (saved && !isCompany && form.company) await linkCompany(saved, form.company, form.companyTitle);
+    if (!saved) return null;
+    let warning = null;
+    if (!isCompany && form.company) warning = await linkCompany(saved, form.company, form.companyTitle);
     const text = (contact.notes || '').trim();
-    if (!saved || !text) return saved;
+    if (!text) return { saved, warning };
     try {
       const note = await addNote(saved.id, text);
       setContacts(prev => prev.map(c => (c.id === saved.id ? { ...c, noteCount: 1, lastNoteAt: note.createdAt } : c)));
     } catch (err) {
       console.error('First note failed:', err);
-      showToast('Contact saved, but the note was not — add it from the contact.', 'warning');
+      warning = 'Saved, but the note was not — add it from the contact.';
     }
-    return saved;
+    return { saved, warning };
+  }
+
+  // The modal closes on save so the next one can be typed straight away; the toast is the
+  // way into the contact just made, for the times you do want to add more right now. It
+  // doesn't open on its own — entering a stack of businesses would mean backing out of each.
+  function announce(saved, contact, warning) {
+    const name = [contact.firstName, contact.lastName].filter(Boolean).join(' ');
+    showToast(warning || `Saved ${name}`, warning ? 'warning' : 'success', {
+      action: { label: 'Open', onClick: () => openContact(saved) },
+    });
+  }
+
+  async function openContact(saved) {
+    setCurrentContact(saved);
+    navigate('/contact/' + saved.id);
+    const full = await loadFullContact(saved.id);
+    if (full) setCurrentContact(full);
   }
 
   // The person is already saved by now, so a failure here leaves them in the book without
@@ -252,9 +278,10 @@ export default function AddContactModal({ open, onClose }) {
         companyId = made.id;
       }
       await addConnection({ companyId, personId: person.id, title });
+      return null;
     } catch (err) {
       console.error('Company link failed:', err);
-      showToast(`Contact saved, but not linked to ${company.name} — link it from their page.`, 'warning');
+      return `Saved, but not linked to ${company.name} — link it from their page.`;
     }
   }
 
@@ -349,6 +376,14 @@ export default function AddContactModal({ open, onClose }) {
             onChange={e => update('email', e.target.value)} placeholder="name@example.com" autoComplete="off" />
         </div>
 
+        {/* The note sits with who-and-how-to-reach-them, above status and property details:
+            adding someone in the field is usually "who was that, and what did we say". */}
+        <div className="add-field">
+          <label className="add-label" htmlFor="add-notes">Note <span className="add-optional">optional</span></label>
+          <textarea id="add-notes" className="add-input" value={form.notes} onChange={e => update('notes', e.target.value)}
+            rows={3} placeholder="What you talked about — saved as the first note" />
+        </div>
+
         <div className="add-field-row">
           <div className="add-field">
             <label className="add-label">Status</label>
@@ -379,11 +414,6 @@ export default function AddContactModal({ open, onClose }) {
             onChange={(i, v) => updateArr('taxMapIds', i, v)} onAdd={() => addArr('taxMapIds')} onRemove={i => removeArr('taxMapIds', i)} />
         )}
 
-        <div className="add-field">
-          <label className="add-label" htmlFor="add-notes">Note <span className="add-optional">optional</span></label>
-          <textarea id="add-notes" className="add-input" value={form.notes} onChange={e => update('notes', e.target.value)}
-            rows={3} placeholder="Saved as the first note" />
-        </div>
       </form>
     </Modal>
   );
