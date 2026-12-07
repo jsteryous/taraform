@@ -349,6 +349,14 @@ export default function AddContactModal({ open, onClose }) {
             onChange={e => update('email', e.target.value)} placeholder="name@example.com" autoComplete="off" />
         </div>
 
+        {/* The note sits with who-and-how-to-reach-them, above status and property details:
+            adding someone in the field is usually "who was that, and what did we say". */}
+        <div className="add-field">
+          <label className="add-label" htmlFor="add-notes">Note <span className="add-optional">optional</span></label>
+          <textarea id="add-notes" className="add-input" value={form.notes} onChange={e => update('notes', e.target.value)}
+            rows={3} placeholder="What you talked about — saved as the first note" />
+        </div>
+
         <div className="add-field-row">
           <div className="add-field">
             <label className="add-label">Status</label>
@@ -379,11 +387,6 @@ export default function AddContactModal({ open, onClose }) {
             onChange={(i, v) => updateArr('taxMapIds', i, v)} onAdd={() => addArr('taxMapIds')} onRemove={i => removeArr('taxMapIds', i)} />
         )}
 
-        <div className="add-field">
-          <label className="add-label" htmlFor="add-notes">Note <span className="add-optional">optional</span></label>
-          <textarea id="add-notes" className="add-input" value={form.notes} onChange={e => update('notes', e.target.value)}
-            rows={3} placeholder="Saved as the first note" />
-        </div>
       </form>
     </Modal>
   );

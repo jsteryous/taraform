@@ -4,7 +4,32 @@ const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:n
 
 export default function Modal({ open, onClose, title, children, footer, width = '560px', maxHeight = '90vh' }) {
   const dialogRef = useRef(null);
+  const overlayRef = useRef(null);
   const triggerRef = useRef(null);
+
+  // Pin the overlay to the part of the screen you can actually see. On a phone, `100vh`
+  // and `position: fixed; height: 100%` both measure the layout viewport, which the
+  // on-screen keyboard and Safari's toolbar cover without shrinking — so a modal sized by
+  // them puts its footer (the Save button) underneath the keyboard, out of reach.
+  // visualViewport is the visible rectangle; tracking it keeps the footer above the keys.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    const el = overlayRef.current;
+    if (!open || !vv || !el) return undefined;
+    const sync = () => {
+      el.style.top = `${vv.offsetTop}px`;
+      el.style.height = `${vv.height}px`;
+    };
+    sync();
+    vv.addEventListener('resize', sync);
+    vv.addEventListener('scroll', sync);
+    return () => {
+      vv.removeEventListener('resize', sync);
+      vv.removeEventListener('scroll', sync);
+      el.style.top = '';
+      el.style.height = '';
+    };
+  }, [open]);
 
   // Focus management: capture trigger, focus first element on open, restore on close
   useEffect(() => {
@@ -51,14 +76,16 @@ export default function Modal({ open, onClose, title, children, footer, width = 
   if (!open) return null;
 
   return (
-    <div className="modal active" onClick={onClose} role="presentation">
+    <div ref={overlayRef} className="modal active" onClick={onClose} role="presentation">
       <div
         ref={dialogRef}
         className="modal-content"
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"
-        style={{ maxWidth: width, maxHeight }}
+        // A CSS variable, not an inline max-height: the stylesheet caps it at the overlay's
+        // height, which an inline value would override.
+        style={{ maxWidth: width, '--modal-max-h': maxHeight }}
         onClick={e => e.stopPropagation()}
       >
         <div className="modal-header">
