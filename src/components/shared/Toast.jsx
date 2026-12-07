@@ -1,4 +1,4 @@
-import { Check, X, AlertTriangle } from 'lucide-react';
+import { Check, X, AlertTriangle, ArrowRight } from 'lucide-react';
 import { useAppUI } from '../../context/AppContext';
 
 const ICONS = {
@@ -8,18 +8,22 @@ const ICONS = {
 };
 
 export default function Toast() {
-  const { toast } = useAppUI();
+  const { toast, hideToast } = useAppUI();
   if (!toast) return null;
-  const { msg, variant } = toast;
+  const { msg, variant, action, id } = toast;
   return (
-    <div role="status" aria-live="polite" aria-atomic="true" className={`toast toast-${variant}`} style={{
-      position: 'fixed', bottom: '1.5rem', left: '50%', transform: 'translateX(-50%)',
-      background: 'var(--surface)', border: '1px solid var(--border)', color: 'var(--text)',
-      padding: 'var(--space-2) var(--space-5)', borderRadius: 'var(--radius-pill)', fontSize: 'var(--text-sm)',
-      zIndex: 99999, boxShadow: '0 4px 16px rgba(0,0,0,0.2)', whiteSpace: 'nowrap',
-    }}>
+    <div key={id} role="status" aria-live="polite" aria-atomic="true"
+      className={`toast toast-${variant}${action ? ' toast-has-action' : ''}`}>
       {ICONS[variant] ?? null}
-      {msg}
+      <span className="toast-msg">{msg}</span>
+      {action && (
+        <>
+          <button type="button" className="toast-action" onClick={() => { hideToast(); action.onClick(); }}>
+            {action.label} <ArrowRight size={13} />
+          </button>
+          <button type="button" className="toast-dismiss" onClick={hideToast} aria-label="Dismiss"><X size={13} /></button>
+        </>
+      )}
     </div>
   );
 }
